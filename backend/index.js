@@ -2,6 +2,8 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const pool = require('./db');
+const authRoutes = require('./routes/auth');
+const { authenticate, requireRole } = require('./middleware/auth');
 
 const app = express();
 app.use(cors());
@@ -20,5 +22,11 @@ app.get('/api/v1/health/db', async (req, res) => {
     res.status(500).json({ success: false, message: 'Koneksi database gagal' });
   }
 });
+
+app.use('/api/v1/auth', authRoutes);
+
+app.get('/api/v1/admin/ping', authenticate, requireRole('admin'), (req, res) =>
+  res.json({ success: true, message: 'Halo admin' })
+);
 
 app.listen(process.env.PORT || 3000, () => console.log('API jalan'));
