@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+
 import '../models/place.dart';
 
 const osmTiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -14,8 +15,10 @@ class OsmAttribution extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       color: Colors.white70,
-      child: const Text('© OpenStreetMap contributors',
-          style: TextStyle(fontSize: 10, color: Colors.black87)),
+      child: const Text(
+        '© OpenStreetMap contributors',
+        style: TextStyle(fontSize: 10, color: Colors.black87),
+      ),
     );
   }
 }
@@ -32,8 +35,10 @@ class ScoreBadge extends StatelessWidget {
       backgroundColor: place.score == null
           ? scheme.surfaceContainerHighest
           : scheme.primaryContainer,
-      child: Text(place.scoreLabel,
-          style: const TextStyle(fontWeight: FontWeight.w700)),
+      child: Text(
+        place.scoreLabel,
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
     );
   }
 }
@@ -55,16 +60,19 @@ class PlaceListView extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: places.isEmpty
-          ? ListView(children: const [
-              Padding(
-                padding: EdgeInsets.all(32),
-                child: Text(
-                    'Belum ada tempat yang cocok. Ubah kata kunci atau filter, lalu coba lagi.'),
-              ),
-            ])
+          ? ListView(
+              children: const [
+                Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Text(
+                    'Belum ada tempat yang cocok. Ubah kata kunci atau filter, lalu coba lagi.',
+                  ),
+                ),
+              ],
+            )
           : ListView.separated(
               itemCount: places.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
+              separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (context, i) {
                 final p = places[i];
                 return ListTile(
@@ -99,8 +107,10 @@ class PlaceMapView extends StatelessWidget {
     final center = places.isEmpty
         ? const LatLng(-7.2575, 112.7521) // Surabaya
         : LatLng(
-            places.map((p) => p.latitude).reduce((a, b) => a + b) / places.length,
-            places.map((p) => p.longitude).reduce((a, b) => a + b) / places.length,
+            places.map((p) => p.latitude).reduce((a, b) => a + b) /
+                places.length,
+            places.map((p) => p.longitude).reduce((a, b) => a + b) /
+                places.length,
           );
 
     return Stack(
@@ -109,7 +119,10 @@ class PlaceMapView extends StatelessWidget {
           key: ValueKey(places.map((p) => p.id).join(',')),
           options: MapOptions(initialCenter: center, initialZoom: 12),
           children: [
-            TileLayer(urlTemplate: osmTiles, userAgentPackageName: osmUserAgent),
+            TileLayer(
+              urlTemplate: osmTiles,
+              userAgentPackageName: osmUserAgent,
+            ),
             MarkerLayer(
               markers: [
                 for (final p in places)
@@ -123,7 +136,9 @@ class PlaceMapView extends StatelessWidget {
                       child: Icon(
                         Icons.location_on,
                         size: 40,
-                        color: p.status == 'verified' ? scheme.primary : Colors.orange,
+                        color: p.status == 'verified'
+                            ? scheme.primary
+                            : Colors.orange,
                       ),
                     ),
                   ),
