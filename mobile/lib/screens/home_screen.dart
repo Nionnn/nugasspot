@@ -5,6 +5,7 @@ import '../services/auth_service.dart';
 import '../services/place_service.dart';
 import '../widgets/place_views.dart';
 import 'login_screen.dart';
+import 'add_place_screen.dart';
 import 'place_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -79,6 +80,13 @@ class _HomeScreenState extends State<HomeScreen> {
     if (changed == true) _load();
   }
 
+  Future<void> _openAdd() async {
+    final added = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const AddPlaceScreen()),
+    );
+    if (added == true) _load();
+  }
+
   void _onSearchChanged(String _) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), _load);
@@ -128,6 +136,11 @@ class _HomeScreenState extends State<HomeScreen> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: _openAdd,
+          icon: const Icon(Icons.add_location_alt_outlined),
+          label: const Text('Tambah tempat'),
+        ),
         appBar: AppBar(
           title: const Text('NugasSpot'),
           actions: [

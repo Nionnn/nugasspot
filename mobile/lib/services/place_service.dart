@@ -27,6 +27,16 @@ class PlaceService {
     return Place.fromJson(body['data'] as Map<String, dynamic>);
   }
 
+  /// Mahasiswa: status awal pending. Admin: langsung verified.
+  Future<Place> create(Map<String, dynamic> payload) async {
+    final body = await _send(
+      'POST',
+      Uri.parse('${AppConfig.baseUrl}/places'),
+      payload: payload,
+    );
+    return Place.fromJson(body['data'] as Map<String, dynamic>);
+  }
+
   /// Khusus admin. status: 'verified' atau 'rejected'.
   Future<Place> setVerification(int id, String status) async {
     final body = await _send(
@@ -47,9 +57,11 @@ class PlaceService {
 
     http.Response res;
     try {
-      final future = method == 'GET'
-          ? http.get(uri, headers: headers)
-          : http.patch(uri, headers: headers, body: jsonEncode(payload));
+      final future = switch (method) {
+        'GET' => http.get(uri, headers: headers),
+        'POST' => http.post(uri, headers: headers, body: jsonEncode(payload)),
+        _ => http.patch(uri, headers: headers, body: jsonEncode(payload)),
+      };
       res = await future.timeout(const Duration(seconds: 10));
     } catch (_) {
       throw ApiException(
@@ -68,6 +80,12 @@ class PlaceService {
           body['message']?.toString() ?? 'Sesi berakhir, silakan masuk lagi');
     }
     if (body['success'] != true) {
+      final errs = body['errors'];
+      if (errs is Map && errs.isNotEmpty) {
+        final first = errs.values.first;
+        final msg = first is List && first.isNotEmpty ? first.first : first;
+        throw ApiException(msg.toString());
+      }
       throw ApiException(body['message']?.toString() ?? 'Terjadi kesalahan');
     }
     return body;
