@@ -25,7 +25,7 @@ app.get('/api/v1/health/db', async (req, res) => {
 
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/places', require('./routes/places'));
-
+app.use('/api/v1', require('./routes/measurements'));
 app.get('/api/v1/admin/ping', authenticate, requireRole('admin'), (req, res) =>
   res.json({ success: true, message: 'Halo admin' })
 );

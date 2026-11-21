@@ -1,0 +1,806 @@
+{
+  "info": {
+    "name": "NugasSpot - Measurements & Speedtest",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Jalankan 'Login mahasiswa' lebih dulu. Ganti placeId/placeLat/placeLng dengan tempat berstatus verified."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1"
+    },
+    {
+      "key": "studentEmail",
+      "value": "mahasiswa.postman@example.com"
+    },
+    {
+      "key": "studentPassword",
+      "value": "passwordUji123"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "placeId",
+      "value": "8"
+    },
+    {
+      "key": "placeLat",
+      "value": "-7.32"
+    },
+    {
+      "key": "placeLng",
+      "value": "112.719"
+    }
+  ],
+  "item": [
+    {
+      "name": "Login mahasiswa",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{studentPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('Ada token & role student', () => { pm.expect(j.data.token).to.be.a('string'); pm.expect(j.data.user.role).to.eql('student'); });",
+              "pm.collectionVariables.set('token', j.data.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Speedtest",
+      "item": [
+        {
+          "name": "Ping",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/speedtest/ping",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "speedtest",
+                "ping"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('pong', () => pm.expect(pm.response.json().message).to.eql('pong'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payload default (2 MB)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/speedtest/payload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "speedtest",
+                "payload"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Content-Length 2097152', () => pm.expect(pm.response.headers.get('Content-Length')).to.eql('2097152'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payload bytes=204800",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/speedtest/payload?bytes=204800",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "speedtest",
+                "payload"
+              ],
+              "query": [
+                {
+                  "key": "bytes",
+                  "value": "204800"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Content-Length 204800', () => pm.expect(pm.response.headers.get('Content-Length')).to.eql('204800'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payload bytes terlalu kecil (422)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/speedtest/payload?bytes=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "speedtest",
+                "payload"
+              ],
+              "query": [
+                {
+                  "key": "bytes",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error di field bytes', () => pm.expect(pm.response.json().errors).to.have.property('bytes'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payload bytes terlalu besar (422)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/speedtest/payload?bytes=9999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "speedtest",
+                "payload"
+              ],
+              "query": [
+                {
+                  "key": "bytes",
+                  "value": "9999999"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Kirim pengukuran (mahasiswa)",
+      "item": [
+        {
+          "name": "Valid (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/places/{{placeId}}/measurements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "places",
+                "{{placeId}}",
+                "measurements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"noise_db\": 55,\n  \"download_mbps\": 20,\n  \"ping_ms\": 30,\n  \"latitude\": {{placeLat}},\n  \"longitude\": {{placeLng}},\n  \"accuracy_m\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Status valid & skor terisi', () => { pm.expect(d.validation_status).to.eql('valid'); pm.expect(d.noise_score).to.be.a('number'); pm.expect(d.internet_score).to.be.a('number'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Terlalu jauh (422 rejected_distance)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/places/{{placeId}}/measurements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "places",
+                "{{placeId}}",
+                "measurements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"noise_db\": 55,\n  \"download_mbps\": 20,\n  \"ping_ms\": 30,\n  \"latitude\": 0,\n  \"longitude\": 0,\n  \"accuracy_m\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('rejected_distance', () => pm.expect(pm.response.json().data.validation_status).to.eql('rejected_distance'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Akurasi buruk (422 rejected_accuracy)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/places/{{placeId}}/measurements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "places",
+                "{{placeId}}",
+                "measurements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"noise_db\": 55,\n  \"download_mbps\": 20,\n  \"ping_ms\": 30,\n  \"latitude\": {{placeLat}},\n  \"longitude\": {{placeLng}},\n  \"accuracy_m\": 80\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('rejected_accuracy', () => pm.expect(pm.response.json().data.validation_status).to.eql('rejected_accuracy'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "accuracy_m 100000 (422, bukan 500)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/places/{{placeId}}/measurements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "places",
+                "{{placeId}}",
+                "measurements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"noise_db\": 55,\n  \"download_mbps\": 20,\n  \"ping_ms\": 30,\n  \"latitude\": {{placeLat}},\n  \"longitude\": {{placeLng}},\n  \"accuracy_m\": 100000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error di accuracy_m', () => pm.expect(pm.response.json().errors).to.have.property('accuracy_m'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "noise_db 500 (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/places/{{placeId}}/measurements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "places",
+                "{{placeId}}",
+                "measurements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"noise_db\": 500,\n  \"download_mbps\": 20,\n  \"ping_ms\": 30,\n  \"latitude\": {{placeLat}},\n  \"longitude\": {{placeLng}},\n  \"accuracy_m\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error di noise_db', () => pm.expect(pm.response.json().errors).to.have.property('noise_db'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "download_mbps negatif (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/places/{{placeId}}/measurements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "places",
+                "{{placeId}}",
+                "measurements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"noise_db\": 55,\n  \"download_mbps\": -1,\n  \"ping_ms\": 30,\n  \"latitude\": {{placeLat}},\n  \"longitude\": {{placeLng}},\n  \"accuracy_m\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error di download_mbps', () => pm.expect(pm.response.json().errors).to.have.property('download_mbps'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "measured_at terlalu lama (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/places/{{placeId}}/measurements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "places",
+                "{{placeId}}",
+                "measurements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"noise_db\": 55,\n  \"download_mbps\": 20,\n  \"ping_ms\": 30,\n  \"latitude\": {{placeLat}},\n  \"longitude\": {{placeLng}},\n  \"accuracy_m\": 10,\n  \"measured_at\": \"2020-01-01T00:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error di measured_at', () => pm.expect(pm.response.json().errors).to.have.property('measured_at'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ID tempat tidak valid (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/places/abc/measurements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "places",
+                "abc",
+                "measurements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"noise_db\": 55\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tempat tidak ada (404)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/places/999999/measurements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "places",
+                "999999",
+                "measurements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"noise_db\": 55,\n  \"download_mbps\": 20,\n  \"ping_ms\": 30,\n  \"latitude\": {{placeLat}},\n  \"longitude\": {{placeLng}},\n  \"accuracy_m\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Riwayat pengukuran",
+      "item": [
+        {
+          "name": "Default",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/places/{{placeId}}/measurements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "places",
+                "{{placeId}}",
+                "measurements"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Mahasiswa hanya melihat data valid & tanpa field sensitif', () => { d.items.forEach(i => { pm.expect(i).to.not.have.property('user_id'); pm.expect(i).to.not.have.property('validation_status'); }); });",
+                  "pm.test('Ada page, limit, total', () => { pm.expect(d).to.have.keys(['items', 'page', 'limit', 'total']); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "page=1&limit=5",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/places/{{placeId}}/measurements?page=1&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "places",
+                "{{placeId}}",
+                "measurements"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('limit 5', () => pm.expect(pm.response.json().data.limit).to.eql(5));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "limit=999 (dibatasi 50)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/places/{{placeId}}/measurements?limit=999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "places",
+                "{{placeId}}",
+                "measurements"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "999"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('limit dibatasi 50', () => pm.expect(pm.response.json().data.limit).to.eql(50));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ID tempat tidak valid (422)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/places/abc/measurements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "places",
+                "abc",
+                "measurements"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
