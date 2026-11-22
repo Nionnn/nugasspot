@@ -5,6 +5,7 @@ import '../models/place.dart';
 import '../services/auth_service.dart';
 import '../services/place_service.dart';
 import '../widgets/place_views.dart';
+import 'measure_screen.dart';
 
 class PlaceDetailScreen extends StatefulWidget {
   final int placeId;
@@ -154,6 +155,16 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
         if (p.description != null && p.description!.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text(p.description!),
+        ],
+        if (widget.user.role == 'student' && p.status == 'verified') ...[
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => MeasureScreen(place: p)),
+            ),
+            icon: const Icon(Icons.speed),
+            label: const Text('Ukur tempat ini'),
+          ),
         ],
         if (widget.user.role == 'admin' && p.status == 'pending') ...[
           const SizedBox(height: 24),
