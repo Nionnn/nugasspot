@@ -6,6 +6,8 @@ import '../services/auth_service.dart';
 import '../services/place_service.dart';
 import '../widgets/place_views.dart';
 import 'measure_screen.dart';
+import 'report_screen.dart';
+import '../widgets/score_breakdown.dart';
 
 class PlaceDetailScreen extends StatefulWidget {
   final int placeId;
@@ -21,6 +23,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
   Place? _place;
   bool _loading = true;
   bool _busy = false;
+  int _scoreVersion = 0;
   String? _error;
 
   @override
@@ -55,6 +58,16 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
       setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
     }
+  }
+
+  Future<void> _openReport(Place p) async {
+    final msg = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => ReportScreen(place: p)),
+    );
+    if (msg == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    setState(() => _scoreVersion++);
+    _load();
   }
 
   @override
@@ -104,6 +117,10 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
               style: t.displaySmall?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           Text('Skor Nugas, dari ${p.sampleCount} data pendukung'),
+        ],
+        if (p.status == 'verified') ...[
+          const SizedBox(height: 16),
+          ScoreBreakdown(key: ValueKey(_scoreVersion), placeId: p.id),
         ],
         const SizedBox(height: 20),
         SizedBox(
@@ -164,6 +181,12 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
             ),
             icon: const Icon(Icons.speed),
             label: const Text('Ukur tempat ini'),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => _openReport(p),
+            icon: const Icon(Icons.edit_note),
+            label: const Text('Laporkan stopkontak / keramaian'),
           ),
         ],
         if (widget.user.role == 'admin' && p.status == 'pending') ...[
