@@ -7,6 +7,7 @@ const pool = require('../db');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { haversineM } = require('../utils/geo');
 const { noiseScore, internetScore } = require('../services/measurementScore');
+const { recomputePlaceScore } = require('../services/scoreUpdater');
 
 const router = express.Router();
 
@@ -147,6 +148,13 @@ router.post(
             : 'Lokasi pengukuran di luar radius tempat',
           data,
         });
+      }
+      // Skor tempat diperbarui setelah ada pengukuran valid baru. Kegagalan di sini tidak
+      // boleh menggagalkan penyimpanan pengukuran yang sudah berhasil.
+      try {
+        await recomputePlaceScore(place.id);
+      } catch (e) {
+        console.error('Gagal memperbarui skor tempat:', e.message);
       }
       return res.status(201).json({
         success: true,
