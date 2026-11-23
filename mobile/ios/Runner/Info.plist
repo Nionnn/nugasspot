@@ -26,6 +26,17 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>NugasSpot terhubung ke server pengembangan di jaringan lokal.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>NugasSpot memakai lokasi untuk memastikan pengukuran dilakukan di sekitar tempat belajar.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>NugasSpot memakai mikrofon untuk memperkirakan kebisingan. Suara tidak direkam atau disimpan.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
