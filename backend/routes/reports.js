@@ -10,6 +10,7 @@ const router = express.Router();
 const MAX_ACCURACY_M = Number(process.env.MAX_ACCURACY_M) || 50;
 const RATE_LIMIT_MIN = 30; // 1 laporan per tipe per tempat per user dalam rentang ini
 const TYPES = ['outlets', 'crowd'];
+const TYPE_LABEL = { outlets: 'stopkontak', crowd: 'keramaian' };
 
 const num = (v) => (v === undefined || v === null || v === '' ? NaN : Number(v));
 const idOk = (v) => /^\d+$/.test(String(v));
@@ -72,16 +73,24 @@ router.post('/places/:id/reports', authenticate, requireRole('student'), async (
       });
     }
 
-    const [[{ n }]] = await pool.query(
-      `SELECT COUNT(*) AS n FROM reports
+    const [[{ n, secs }]] = await pool.query(
+      `SELECT COUNT(*) AS n,
+              TIMESTAMPDIFF(SECOND, MAX(reported_at), NOW()) AS secs
+       FROM reports
        WHERE user_id = ? AND place_id = ? AND type = ?
+         AND validation_status = 'valid'
          AND reported_at > (NOW() - INTERVAL ${RATE_LIMIT_MIN} MINUTE)`,
       [req.user.id, place.id, type]
     );
     if (n > 0) {
+      const wait = Math.max(1, Math.ceil((RATE_LIMIT_MIN * 60 - Number(secs)) / 60));
+      const other = type === 'outlets' ? 'crowd' : 'outlets';
       return res.status(429).json({
         success: false,
-        message: `Anda sudah mengirim laporan ini. Coba lagi setelah ${RATE_LIMIT_MIN} menit.`,
+        message:
+          `Laporan ${TYPE_LABEL[type]} Anda untuk tempat ini sudah diterima. ` +
+          `Anda bisa mengirim laporan ${TYPE_LABEL[type]} lagi dalam ${wait} menit. ` +
+          `Laporan ${TYPE_LABEL[other]} tetap bisa dikirim sekarang.`,
       });
     }
 
@@ -106,6 +115,16 @@ router.post('/places/:id/reports', authenticate, requireRole('student'), async (
         success: false, message: 'Lokasi Anda di luar radius tempat', data,
       });
     }
+    // Beri tahu klien apakah jenis laporan lainnya masih boleh dikirim sekarang.
+    const other = type === 'outlets' ? 'crowd' : 'outlets';
+    const [[{ m }]] = await pool.query(
+      `SELECT COUNT(*) AS m FROM reports
+       WHERE user_id = ? AND place_id = ? AND type = ? AND validation_status = 'valid'
+         AND reported_at > (NOW() - INTERVAL ${RATE_LIMIT_MIN} MINUTE)`,
+      [req.user.id, place.id, other]
+    );
+    data.other_type = other;
+    data.other_type_available = Number(m) === 0;
     await safeRecompute(place.id);
     return res.status(201).json({ success: true, message: 'Laporan tersimpan', data });
   } catch (err) {

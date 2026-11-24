@@ -52,6 +52,13 @@ class ScoreDetail {
   }
 }
 
+/// Hasil pengiriman laporan. [otherAvailable] false bila jenis lainnya masih dalam jeda.
+class ReportResult {
+  final String message;
+  final bool otherAvailable;
+  const ReportResult(this.message, this.otherAvailable);
+}
+
 class ReportService {
   final _auth = AuthService();
 
@@ -62,7 +69,7 @@ class ReportService {
 
   /// type: 'outlets' | 'crowd'; value: 1-3. Mengembalikan pesan sukses dari server.
   /// Ditolak server (di luar radius, jeda 30 menit, dst.) dilempar sebagai ApiException.
-  Future<String> submit({
+  Future<ReportResult> submit({
     required int placeId,
     required String type,
     required int value,
@@ -83,7 +90,9 @@ class ReportService {
         'accuracy_m': double.parse(accuracyM.toStringAsFixed(1)),
       },
     );
-    return body['message']?.toString() ?? 'Laporan tersimpan';
+    final data = body['data'];
+    final avail = data is Map && data['other_type_available'] == false ? false : true;
+    return ReportResult(body['message']?.toString() ?? 'Laporan tersimpan', avail);
   }
 
   Future<Map<String, dynamic>> _send(String method, Uri uri,
