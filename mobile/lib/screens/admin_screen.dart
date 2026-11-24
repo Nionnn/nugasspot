@@ -4,6 +4,7 @@ import '../services/admin_service.dart';
 import '../services/auth_service.dart';
 import '../widgets/place_views.dart';
 import 'place_detail_screen.dart';
+import 'admin_claims_tab.dart';
 
 /// Moderasi admin: tempat menunggu verifikasi dan laporan pengguna.
 class AdminScreen extends StatefulWidget {
@@ -183,13 +184,13 @@ class _AdminScreenState extends State<AdminScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Moderasi admin'),
-          bottom: const TabBar(tabs: [Tab(text: 'Tempat menunggu'), Tab(text: 'Laporan')]),
+          bottom: const TabBar(tabs: [Tab(text: 'Tempat menunggu'), Tab(text: 'Laporan'), Tab(text: 'Klaim')]),
         ),
-        body: TabBarView(children: [_placesTab(), _reportsTab()]),
+        body: TabBarView(children: [_placesTab(), _reportsTab(), const AdminClaimsTab()]),
       ),
     );
   }

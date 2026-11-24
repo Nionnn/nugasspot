@@ -9,6 +9,7 @@ import 'add_place_screen.dart';
 import 'place_detail_screen.dart';
 import 'favorites_screen.dart';
 import 'admin_screen.dart';
+import 'owner_screen.dart';
 import '../services/favorite_service.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -206,6 +207,14 @@ class _HomeScreenState extends State<HomeScreen> {
         appBar: AppBar(
           title: const Text('NugasSpot'),
           actions: [
+            if (widget.user.role == 'owner')
+              IconButton(
+                tooltip: 'Dashboard pemilik',
+                icon: const Icon(Icons.storefront_outlined),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => OwnerScreen(user: widget.user)),
+                ),
+              ),
             if (widget.user.role == 'admin')
               IconButton(
                 tooltip: 'Moderasi admin',
