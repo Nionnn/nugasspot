@@ -7,6 +7,8 @@ import '../widgets/place_views.dart';
 import 'login_screen.dart';
 import 'add_place_screen.dart';
 import 'place_detail_screen.dart';
+import 'favorites_screen.dart';
+import '../services/favorite_service.dart';
 
 class HomeScreen extends StatefulWidget {
   final AppUser user;
@@ -26,11 +28,15 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _error;
   double? _minScore;
   String _sort = 'name';
+  final _favService = FavoriteService();
+  Set<int> _favIds = {};
+  bool get _isStudent => widget.user.role == 'student';
 
   @override
   void initState() {
     super.initState();
     _load();
+    _loadFavs();
   }
 
   @override
@@ -62,6 +68,47 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _loadFavs() async {
+    if (!_isStudent) return;
+    try {
+      final ids = await _favService.ids();
+      if (mounted) setState(() => _favIds = ids);
+    } catch (_) {
+      // hati dibiarkan kosong; daftar tempat tetap tampil
+    }
+  }
+
+  Future<void> _toggleFav(Place p) async {
+    final add = !_favIds.contains(p.id);
+    setState(() {
+      if (add) {
+        _favIds = {..._favIds, p.id};
+      } else {
+        _favIds = {..._favIds}..remove(p.id);
+      }
+    });
+    try {
+      await _favService.set(p.id, add);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (add) {
+          _favIds = {..._favIds}..remove(p.id);
+        } else {
+          _favIds = {..._favIds, p.id};
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  Future<void> _openFavorites() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => FavoritesScreen(user: widget.user)),
+    );
+    _loadFavs();
+  }
+
   Future<void> _logout() async {
     await AuthService().logout();
     if (!mounted) return;
@@ -77,6 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (_) => PlaceDetailScreen(placeId: p.id, user: widget.user),
       ),
     );
+    _loadFavs();
     if (changed == true) _load();
   }
 
@@ -125,7 +173,13 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     return TabBarView(
       children: [
-        PlaceListView(places: _places, onTap: _openDetail, onRefresh: _load),
+        PlaceListView(
+          places: _places,
+          onTap: _openDetail,
+          onRefresh: _load,
+          favoriteIds: _isStudent ? _favIds : null,
+          onToggleFavorite: _isStudent ? _toggleFav : null,
+        ),
         PlaceMapView(places: _places, onTap: _openDetail),
       ],
     );
@@ -144,6 +198,12 @@ class _HomeScreenState extends State<HomeScreen> {
         appBar: AppBar(
           title: const Text('NugasSpot'),
           actions: [
+            if (_isStudent)
+              IconButton(
+                tooltip: 'Favorit saya',
+                icon: const Icon(Icons.favorite_border),
+                onPressed: _openFavorites,
+              ),
             IconButton(
               tooltip: 'Keluar',
               icon: const Icon(Icons.logout),

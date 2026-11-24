@@ -47,12 +47,16 @@ class PlaceListView extends StatelessWidget {
   final List<Place> places;
   final void Function(Place) onTap;
   final Future<void> Function() onRefresh;
+  final Set<int>? favoriteIds; // null = tanpa ikon hati
+  final void Function(Place)? onToggleFavorite;
 
   const PlaceListView({
     super.key,
     required this.places,
     required this.onTap,
     required this.onRefresh,
+    this.favoriteIds,
+    this.onToggleFavorite,
   });
 
   @override
@@ -86,7 +90,26 @@ class PlaceListView extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   isThreeLine: p.status != 'verified',
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: onToggleFavorite == null
+                      ? const Icon(Icons.chevron_right)
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: favoriteIds?.contains(p.id) == true
+                                  ? 'Hapus dari favorit'
+                                  : 'Tambah ke favorit',
+                              icon: Icon(
+                                favoriteIds?.contains(p.id) == true
+                                    ? Icons.favorite
+                                    : Icons.favorite_border,
+                                color: favoriteIds?.contains(p.id) == true ? Colors.red : null,
+                              ),
+                              onPressed: () => onToggleFavorite!(p),
+                            ),
+                            const Icon(Icons.chevron_right),
+                          ],
+                        ),
                   onTap: () => onTap(p),
                 );
               },

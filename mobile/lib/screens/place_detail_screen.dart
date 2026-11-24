@@ -7,6 +7,7 @@ import '../services/place_service.dart';
 import '../widgets/place_views.dart';
 import 'measure_screen.dart';
 import 'report_screen.dart';
+import '../services/favorite_service.dart';
 import '../widgets/score_breakdown.dart';
 
 class PlaceDetailScreen extends StatefulWidget {
@@ -24,6 +25,9 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
   bool _loading = true;
   bool _busy = false;
   int _scoreVersion = 0;
+  final _favs = FavoriteService();
+  bool _fav = false;
+  bool get _isStudent => widget.user.role == 'student';
   String? _error;
 
   @override
@@ -40,10 +44,30 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
     try {
       final p = await _service.detail(widget.placeId);
       if (mounted) setState(() => _place = p);
+      if (_isStudent) {
+        try {
+          final ids = await _favs.ids();
+          if (mounted) setState(() => _fav = ids.contains(widget.placeId));
+        } catch (_) {
+          // status hati dibiarkan; detail tempat tetap tampil
+        }
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _toggleFav() async {
+    final add = !_fav;
+    setState(() => _fav = add);
+    try {
+      await _favs.set(widget.placeId, add);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _fav = !add);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -74,7 +98,18 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
   Widget build(BuildContext context) {
     final p = _place;
     return Scaffold(
-      appBar: AppBar(title: Text(p?.name ?? 'Detail tempat')),
+      appBar: AppBar(
+        title: Text(p?.name ?? 'Detail tempat'),
+        actions: [
+          if (_isStudent && p != null && p.status == 'verified')
+            IconButton(
+              tooltip: _fav ? 'Hapus dari favorit' : 'Tambah ke favorit',
+              icon: Icon(_fav ? Icons.favorite : Icons.favorite_border,
+                  color: _fav ? Colors.red : null),
+              onPressed: _toggleFav,
+            ),
+        ],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
