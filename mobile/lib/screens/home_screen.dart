@@ -8,6 +8,7 @@ import 'login_screen.dart';
 import 'add_place_screen.dart';
 import 'place_detail_screen.dart';
 import 'favorites_screen.dart';
+import 'admin_screen.dart';
 import '../services/favorite_service.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -109,6 +110,13 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadFavs();
   }
 
+  Future<void> _openAdmin() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => AdminScreen(user: widget.user)),
+    );
+    _load(); // status tempat bisa berubah dari layar admin
+  }
+
   Future<void> _logout() async {
     await AuthService().logout();
     if (!mounted) return;
@@ -198,6 +206,12 @@ class _HomeScreenState extends State<HomeScreen> {
         appBar: AppBar(
           title: const Text('NugasSpot'),
           actions: [
+            if (widget.user.role == 'admin')
+              IconButton(
+                tooltip: 'Moderasi admin',
+                icon: const Icon(Icons.admin_panel_settings_outlined),
+                onPressed: _openAdmin,
+              ),
             if (_isStudent)
               IconButton(
                 tooltip: 'Favorit saya',
