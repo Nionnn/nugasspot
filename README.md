@@ -69,7 +69,7 @@ Komputer dan iPhone harus berada di jaringan Wi-Fi yang sama.
 
 ## Aturan penting
 
-- **Validasi GPS**: pengukuran dan laporan harus berada dalam radius tempat (`validation_radius_m`, default 100 m) dengan akurasi GPS maksimal 50 m. Data di luar radius disimpan sebagai `out_of_radius` dan tidak memengaruhi skor.
+- **Validasi GPS**: pengukuran dan laporan harus berada dalam radius tempat (`validation_radius_m`, default 100 m) dengan akurasi GPS maksimal 50 m. Pengukuran di luar radius atau dengan akurasi buruk ditolak (`rejected_distance`, `rejected_accuracy`), sedangkan laporan di luar radius disimpan sebagai `out_of_radius`. Keduanya tidak memengaruhi skor.
 - **Skor Nugas** = 0,35 ketenangan + 0,30 internet + 0,20 stopkontak + 0,15 keramaian. Dibutuhkan minimal 3 pengukuran valid. Data lama berbobot lebih kecil, outlier dibuang dengan metode MAD (minimal 5 sampel), dan bobot dinormalisasi bila ada komponen kosong.
 - **Laporan** stopkontak/keramaian dibatasi satu kali per 30 menit untuk kombinasi pengguna, tempat, dan tipe.
 - **Klaim tempat**: pemilik mengajukan klaim dengan bukti, admin menyetujui atau menolak. Pemilik yang disetujui dapat mengubah deskripsi dan jam operasional tempatnya, serta melihat statistik ringkas.

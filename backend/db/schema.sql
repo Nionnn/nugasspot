@@ -1,4 +1,10 @@
--- NugasSpot database schema v1 (MySQL)
+-- NugasSpot database schema v1.1 (MySQL)
+-- Untuk instalasi baru. Database yang sudah berjalan tidak perlu dijalankan ulang;
+-- tabel measurements di database lama disesuaikan lewat: node scripts/migrate-measurements.js
+-- Perubahan v1.1 (setara migrasi pengukuran):
+--   measurements: + noise_score, internet_score, validation_reason, is_simulated
+--   measurements.validation_status: valid | rejected_distance | rejected_accuracy
+--   measurements.gps_accuracy_m -> DECIMAL(7,1), distance_m -> DECIMAL(9,1)
 
 CREATE TABLE IF NOT EXISTS users (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -45,14 +51,18 @@ CREATE TABLE IF NOT EXISTS measurements (
   user_id BIGINT UNSIGNED NOT NULL,
   place_id BIGINT UNSIGNED NOT NULL,
   noise_db DECIMAL(5,1) NOT NULL,
+  noise_score DECIMAL(5,2) NULL,
   download_mbps DECIMAL(8,2) NULL,
   ping_ms DECIMAL(8,2) NULL,
+  internet_score DECIMAL(5,2) NULL,
   latitude DECIMAL(9,6) NOT NULL,
   longitude DECIMAL(9,6) NOT NULL,
-  gps_accuracy_m DECIMAL(6,1) NULL,
-  distance_m DECIMAL(8,1) NOT NULL,
-  validation_status ENUM('valid','out_of_radius') NOT NULL,
+  gps_accuracy_m DECIMAL(7,1) NULL,
+  distance_m DECIMAL(9,1) NOT NULL,
+  validation_status ENUM('valid','rejected_distance','rejected_accuracy') NOT NULL,
+  validation_reason VARCHAR(255) NULL,
   moderation_status ENUM('active','removed') NOT NULL DEFAULT 'active',
+  is_simulated TINYINT(1) NOT NULL DEFAULT 0,
   device_info VARCHAR(100) NULL,
   measured_at DATETIME NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
