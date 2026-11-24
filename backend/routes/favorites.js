@@ -9,7 +9,7 @@ const pool = require('../db');
 const { authenticate, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
-router.use(authenticate, requireRole('student'));
+router.use(['/favorites', '/places/:id/favorite'], authenticate, requireRole('student'));
 
 function serverError(res, err) {
   console.error(err.message);

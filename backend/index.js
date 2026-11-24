@@ -30,6 +30,7 @@ app.use('/api/v1', require('./routes/scores'));
 app.use('/api/v1', require('./routes/reports'));
 app.use('/api/v1', require('./routes/admin'));
 app.use('/api/v1', require('./routes/favorites'));
+app.use('/api/v1', require('./routes/claims'));
 app.get('/api/v1/admin/ping', authenticate, requireRole('admin'), (req, res) =>
   res.json({ success: true, message: 'Halo admin' })
 );
