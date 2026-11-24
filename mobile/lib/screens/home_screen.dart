@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import '../models/place.dart';
 import '../services/auth_service.dart';
 import '../services/place_service.dart';
@@ -29,10 +30,16 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _loading = true;
   String? _error;
   double? _minScore;
+  double? _maxScore;
+  double? _radiusKm;
+  Position? _pos;
   String _sort = 'name';
   final _favService = FavoriteService();
   Set<int> _favIds = {};
   bool get _isStudent => widget.user.role == 'student';
+
+  int get _activeFilters =>
+      ((_minScore != null || _maxScore != null) ? 1 : 0) + (_radiusKm != null ? 1 : 0);
 
   @override
   void initState() {
@@ -57,6 +64,10 @@ class _HomeScreenState extends State<HomeScreen> {
       final items = await _service.list(
         q: _search.text.trim(),
         minScore: _minScore,
+        maxScore: _maxScore,
+        lat: _radiusKm != null ? _pos?.latitude : null,
+        lng: _radiusKm != null ? _pos?.longitude : null,
+        radiusKm: _pos != null ? _radiusKm : null,
         sort: _sort,
       );
       if (!mounted) return;
@@ -149,13 +160,117 @@ class _HomeScreenState extends State<HomeScreen> {
     _debounce = Timer(const Duration(milliseconds: 400), _load);
   }
 
-  void _setMinScore(double? v) {
-    setState(() => _minScore = v);
+  void _setSort(String v) {
+    setState(() => _sort = v);
     _load();
   }
 
-  void _setSort(String v) {
-    setState(() => _sort = v);
+  Future<Position?> _getPosition() async {
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        return null;
+      }
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 10),
+        ),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _radiusLabel(double r) => r < 1 ? '${(r * 1000).round()} m' : '${r.round()} km';
+
+  Future<void> _openFilters() async {
+    var range = RangeValues(_minScore ?? 0, _maxScore ?? 10);
+    var radius = _radiusKm;
+    final applied = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(ctx).viewInsets.bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Filter', style: Theme.of(ctx).textTheme.titleLarge),
+              const SizedBox(height: 16),
+              Text('Skor Nugas: ${range.start.toStringAsFixed(1)} - ${range.end.toStringAsFixed(1)}'),
+              RangeSlider(
+                values: range,
+                min: 0,
+                max: 10,
+                divisions: 20,
+                labels: RangeLabels(
+                    range.start.toStringAsFixed(1), range.end.toStringAsFixed(1)),
+                onChanged: (v) => setSheet(() => range = v),
+              ),
+              const SizedBox(height: 8),
+              const Text('Jarak dari lokasi Anda'),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final r in const <double?>[null, 0.5, 1.0, 3.0, 5.0])
+                    ChoiceChip(
+                      label: Text(r == null ? 'Semua' : _radiusLabel(r)),
+                      selected: radius == r,
+                      onSelected: (_) => setSheet(() => radius = r),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => setSheet(() {
+                        range = const RangeValues(0, 10);
+                        radius = null;
+                      }),
+                      child: const Text('Reset'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: const Text('Terapkan'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (applied != true || !mounted) return;
+
+    if (radius != null) {
+      final pos = await _getPosition();
+      if (!mounted) return;
+      if (pos == null) {
+        radius = null;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Lokasi tidak tersedia, filter jarak tidak dipakai')),
+        );
+      } else {
+        _pos = pos;
+      }
+    }
+    setState(() {
+      _minScore = range.start > 0 ? range.start : null;
+      _maxScore = range.end < 10 ? range.end : null;
+      _radiusKm = radius;
+    });
     _load();
   }
 
@@ -255,19 +370,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 children: [
-                  for (final o in const [
-                    (null, 'Semua skor'),
-                    (6.0, 'Skor 6 ke atas'),
-                    (8.0, 'Skor 8 ke atas'),
-                  ])
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                      child: ChoiceChip(
-                        label: Text(o.$2),
-                        selected: _minScore == o.$1,
-                        onSelected: (_) => _setMinScore(o.$1),
-                      ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                    child: ActionChip(
+                      avatar: const Icon(Icons.tune, size: 18),
+                      label: Text(_activeFilters == 0 ? 'Filter' : 'Filter ($_activeFilters)'),
+                      onPressed: _openFilters,
                     ),
+                  ),
                   const SizedBox(width: 8),
                   for (final o in const [('name', 'Urut nama'), ('score', 'Urut skor')])
                     Padding(

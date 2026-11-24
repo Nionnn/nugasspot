@@ -12,10 +12,24 @@ class UnauthorizedException extends ApiException {
 class PlaceService {
   final _auth = AuthService();
 
-  Future<List<Place>> list({String? q, double? minScore, String sort = 'name'}) async {
+  Future<List<Place>> list({
+    String? q,
+    double? minScore,
+    double? maxScore,
+    double? lat,
+    double? lng,
+    double? radiusKm,
+    String sort = 'name',
+  }) async {
     final params = <String, String>{'sort': sort, 'limit': '50'};
     if (q != null && q.isNotEmpty) params['q'] = q;
     if (minScore != null) params['min_score'] = minScore.toString();
+    if (maxScore != null) params['max_score'] = maxScore.toString();
+    if (lat != null && lng != null && radiusKm != null) {
+      params['lat'] = lat.toString();
+      params['lng'] = lng.toString();
+      params['radius_km'] = radiusKm.toString();
+    }
     final uri = Uri.parse('${AppConfig.baseUrl}/places').replace(queryParameters: params);
     final body = await _send('GET', uri);
     final items = (body['data']['items'] as List).cast<Map<String, dynamic>>();
