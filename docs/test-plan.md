@@ -26,6 +26,7 @@ Jalankan saat server hidup. Contoh perintah ada di bagian "Pengujian" pada `READ
 | `test-admin.sh` | Daftar laporan admin | lolos | |
 | `test-owner.sh` | Klaim tempat, persetujuan admin, dashboard owner | 15/15 | |
 | `test-owner-edit.sh` | Edit info tempat oleh owner | 10/10 | |
+| Postman: Owner, Claims & Filters | Klaim, verifikasi admin, owner, filter (25 request) | 29/29 tes lolos | 24 Nov 2026 |
 
 Kolom tanggal diisi saat tes dijalankan ulang menjelang rilis.
 
@@ -39,11 +40,13 @@ Isi kolom "Hasil" dengan kode HTTP yang benar-benar diterima (atau OK / GAGAL).
 | Token tidak valid | tanpa login | 401 | |
 | Moderasi laporan (`PATCH /reports/:id/moderation`) | mahasiswa | 403 | |
 | Ubah klaim (`PATCH /admin/claims/:id`) | mahasiswa / owner | 403 | |
-| Lihat daftar klaim admin | mahasiswa | 403 | |
+| Ajukan klaim (`POST /places/:id/claims`) | mahasiswa | 403 | 403 ✔ |
+| Lihat daftar klaim admin | owner | 403 | 403 ✔ |
 | Edit info tempat (`PATCH /owner/places/:id`) | owner yang bukan pemilik tempat | 403 | |
-| Edit info tempat | pemilik tempat | 200 | |
-| Ubah nama/alamat/koordinat lewat endpoint owner | pemilik tempat | ditolak (422) atau diabaikan | |
-| Dashboard owner (`GET /owner/dashboard`) | mahasiswa | 403 | |
+| Edit info tempat | pemilik tempat | 200 | 200 ✔ |
+| Edit info tempat | mahasiswa | 403 | 403 ✔ |
+| Ubah nama/alamat/koordinat lewat endpoint owner | pemilik tempat | ditolak (422) atau diabaikan | 422 ✔ |
+| Dashboard owner (`GET /owner/dashboard`) | mahasiswa | 403 | 403 ✔ |
 | Hapus tempat (`DELETE /places/:id`) | mahasiswa | 403 | |
 
 ## 5. Validasi dan skenario gagal
@@ -55,12 +58,12 @@ Isi kolom "Hasil" dengan kode HTTP yang benar-benar diterima (atau OK / GAGAL).
 | Pengukuran di luar radius tempat | ditolak/dicatat tidak valid, tidak memengaruhi skor |
 | Pengukuran dengan akurasi GPS lebih dari 50 m | ditolak/dicatat tidak valid |
 | Laporan stopkontak/keramaian dua kali dalam 30 menit | ditolak pada kali kedua |
-| Klaim dengan bukti kurang dari 10 karakter | 422 |
+| Klaim dengan bukti kurang dari 10 karakter | 422 (terverifikasi) |
 | Klaim pada tempat yang sudah dimiliki | 409 atau 422 |
-| Klaim `pending` ganda untuk tempat yang sama | 409 |
-| Keputusan pada klaim yang sudah diproses | 409 |
-| `radius_km` di atas 100 atau tanpa `lat`/`lng` | 422 |
-| Jam buka format salah (bukan `HH:MM`) | 422 |
+| Klaim `pending` ganda untuk tempat yang sama | 409 (terverifikasi) |
+| Keputusan pada klaim yang sudah diproses | 409 (terverifikasi) |
+| `radius_km` di atas 100 atau tanpa `lat`/`lng` | 422 (terverifikasi) |
+| Jam buka format salah (bukan `HH:MM`) | 422 (terverifikasi) |
 
 ## 6. Pengujian aplikasi mobile (manual)
 
