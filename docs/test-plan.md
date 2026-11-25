@@ -71,29 +71,40 @@ Tandai ✔ bila lolos.
 
 | Alur | Chrome | iPhone |
 |---|---|---|
-| Registrasi, login, logout | | |
-| Daftar tempat, pencarian, urut nama/skor | | |
-| Filter lanjutan: rentang skor dan jarak, tombol Reset | | |
-| Detail tempat dan rincian Skor Nugas | | |
-| Pengukuran kebisingan dan internet, validasi lokasi | tidak berlaku | |
-| Laporan stopkontak/keramaian | | |
-| Favorit: tambah dan hapus | | |
+| Registrasi, login, logout | | login ✔ |
+| Daftar tempat, pencarian, urut nama/skor | ✔ | ✔ |
+| Filter lanjutan: rentang skor dan jarak, tombol Reset | ✔ | |
+| Detail tempat dan rincian Skor Nugas | | ✔ |
+| Pengukuran kebisingan dan internet, validasi lokasi | tidak berlaku | ✔ |
+| Laporan stopkontak/keramaian | | ✔ |
+| Favorit: tambah dan hapus | | ✔ |
 | Owner: ajukan klaim, lihat "Klaim saya" | | |
-| Owner: dashboard dan edit info tempat | | |
-| Admin: moderasi laporan, verifikasi klaim | | |
-| Daftar kosong, kehilangan koneksi, izin lokasi ditolak | | |
+| Owner: dashboard dan edit info tempat | | ✔ |
+| Admin: moderasi laporan, verifikasi klaim | | ✔ (moderasi) |
+| Daftar kosong, kehilangan koneksi, izin lokasi ditolak | ✔ (kosong, server mati) | |
 
 Sensor mikrofon dan GPS yang sebenarnya hanya dapat diuji di perangkat nyata.
 
-## 7. Hasil uji perangkat nyata (isi sendiri)
+## 7. Hasil uji perangkat nyata
 
 | Item | Nilai |
 |---|---|
-| Perangkat dan versi iOS | |
-| Jaringan | |
-| Tanggal uji | |
-| Temuan dan bug | |
-| Status perbaikan | |
+| Perangkat dan versi iOS | iPhone, iOS 27.3 (build rilis lewat `flutter run --release`) |
+| Jaringan | Wi-Fi lokal yang sama dengan komputer pengembangan |
+| Tanggal uji | 24-25 November 2026 |
+| Temuan dan bug | Lihat daftar di bawah |
+| Status perbaikan | Lihat daftar di bawah |
+
+Hasil:
+
+- Backend dapat dijangkau dari iPhone lewat IP jaringan lokal. Saat jaringan berganti, aplikasi perlu di-build ulang dengan `API_HOST` yang baru.
+- GPS bekerja: koordinat dan akurasi (±6 sampai ±8 m) tampil di pratinjau pengukuran.
+- Mikrofon bekerja: 20.0 dB di ruangan tenang dan 69.4 dB saat ada suara. Nilai ini estimasi relatif.
+- Validasi lokasi: pengukuran dan laporan dari jarak 382 m ditolak dengan pesan yang jelas (batas 100 m). Pengukuran di dalam radius diterima dan tersimpan.
+- Skor Nugas muncul setelah 4 pengukuran dan 2 laporan: 4.8 dari 10 (ketenangan 2.4, internet 8.3, stopkontak 5.0, keramaian 3.0). Hitungan manual dengan bobot 35/30/20/15 sama dengan yang tampil.
+- Moderasi: skor tempat berubah setelah satu laporan dihapus oleh admin.
+- Dashboard pemilik, edit info tempat, favorit, dan daftar tempat berfungsi.
+- Temuan: jam buka tempat uji tampil "06:00 - 06:00". Perlu dicek apakah ini data yang terisi sama atau memang buka 24 jam.
 
 ## 8. Keterbatasan
 
