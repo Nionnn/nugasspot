@@ -3,6 +3,15 @@ import 'package:flutter/foundation.dart';
 class AppConfig {
   static const int port = 3000;
 
+  /// Speed test memakai server publik Cloudflare, BUKAN backend NugasSpot, supaya
+  /// yang terukur adalah koneksi internet tempat tersebut (bukan Wi-Fi ke laptop).
+  /// Token login tidak pernah dikirim ke server ini.
+  static const String speedTestBase = 'https://speed.cloudflare.com';
+
+  /// Ukuran data uji download (byte). Cukup besar agar TCP keluar dari slow start,
+  /// cukup kecil agar hemat kuota.
+  static const int speedTestBytes = 5 * 1000 * 1000;
+
   /// Alamat server untuk HP fisik: flutter run --dart-define=API_HOST=192.168.1.10
   static const String _host = String.fromEnvironment('API_HOST');
 

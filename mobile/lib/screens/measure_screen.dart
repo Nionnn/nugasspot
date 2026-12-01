@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import '../models/place.dart';
 import '../services/auth_service.dart';
@@ -159,7 +160,9 @@ class _MeasureScreenState extends State<MeasureScreen> {
         children: [
           _header(),
           const SizedBox(height: 16),
-          if (_stage == _Stage.idle || _stage == _Stage.ready) _simulateSwitch(),
+          // Mode simulasi hanya untuk pengembangan (emulator/Chrome), tidak tampil di rilis.
+          if (kDebugMode && (_stage == _Stage.idle || _stage == _Stage.ready))
+            _simulateSwitch(),
           if (_error != null) ...[
             const SizedBox(height: 8),
             Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -186,7 +189,7 @@ class _MeasureScreenState extends State<MeasureScreen> {
         const SizedBox(height: 4),
         Text(
           'Pengukuran sah jika Anda berada dalam ${p.radiusM} m dari titik tempat '
-          'dan akurasi GPS 50 m atau lebih baik. Speed test memakai sekitar 2 MB data.',
+          'dan akurasi GPS 50 m atau lebih baik. Speed test mengukur koneksi internet tempat ini dan memakai sekitar 5 MB data.',
         ),
       ],
     );

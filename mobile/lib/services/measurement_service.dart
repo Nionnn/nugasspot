@@ -40,34 +40,35 @@ class MeasurementService {
   static const _noConnection =
       'Tidak dapat terhubung ke server. Pastikan backend sudah berjalan.';
 
-  void _checkStatus(http.Response res, String what) {
-    if (res.statusCode == 401) {
-      throw UnauthorizedException('Sesi berakhir, silakan masuk lagi');
-    }
-    if (res.statusCode != 200) {
-      throw ApiException('$what gagal (kode ${res.statusCode}).');
-    }
-  }
+  static const _speedTestFailed =
+      'Speed test gagal. Pastikan Wi-Fi atau data seluler tempat ini terhubung ke internet.';
 
-  /// Ping = median waktu respons /speedtest/ping. Permintaan pertama dibuang
-  /// (pemanasan koneksi).
+  Uri _speedUri(int bytes) => Uri.parse('${AppConfig.speedTestBase}/__down').replace(
+        queryParameters: {
+          'bytes': '$bytes',
+          // Pencegah cache supaya setiap pengukuran benar-benar menempuh jaringan.
+          'r': '${DateTime.now().microsecondsSinceEpoch}',
+        },
+      );
+
+  /// Ping = median waktu respons permintaan kosong (0 byte) ke server speed test
+  /// publik. Permintaan pertama dibuang (pemanasan koneksi: DNS, TCP, TLS).
+  /// Header Authorization sengaja tidak dikirim ke pihak ketiga.
   Future<double> measurePing({int samples = 5}) async {
-    final uri = Uri.parse('${AppConfig.baseUrl}/speedtest/ping');
-    final headers = await _headers();
     final client = http.Client();
     final times = <double>[];
     try {
       for (var i = 0; i < samples + 1; i++) {
         final sw = Stopwatch()..start();
-        final res = await client.get(uri, headers: headers).timeout(const Duration(seconds: 5));
+        final res = await client.get(_speedUri(0)).timeout(const Duration(seconds: 5));
         sw.stop();
-        _checkStatus(res, 'Ping');
+        if (res.statusCode != 200) throw ApiException(_speedTestFailed);
         if (i > 0) times.add(sw.elapsedMicroseconds / 1000);
       }
     } on ApiException {
       rethrow;
     } catch (_) {
-      throw ApiException(_noConnection);
+      throw ApiException(_speedTestFailed);
     } finally {
       client.close();
     }
@@ -75,18 +76,15 @@ class MeasurementService {
     return times[times.length ~/ 2];
   }
 
-  /// Download (Mbps) dari /speedtest/payload. Waktu mencakup latensi permintaan,
-  /// jadi hasilnya sedikit lebih rendah dari kecepatan murni.
-  Future<double> measureDownload({int bytes = 2 * 1024 * 1024}) async {
-    final uri = Uri.parse('${AppConfig.baseUrl}/speedtest/payload')
-        .replace(queryParameters: {'bytes': '$bytes'});
-    final headers = await _headers();
+  /// Download (Mbps) dari server speed test publik. Waktu mencakup latensi
+  /// permintaan, jadi hasilnya sedikit lebih rendah dari kecepatan murni.
+  Future<double> measureDownload({int bytes = AppConfig.speedTestBytes}) async {
     final client = http.Client();
     try {
       final sw = Stopwatch()..start();
-      final res = await client.get(uri, headers: headers).timeout(const Duration(seconds: 20));
+      final res = await client.get(_speedUri(bytes)).timeout(const Duration(seconds: 30));
       sw.stop();
-      _checkStatus(res, 'Speed test');
+      if (res.statusCode != 200) throw ApiException(_speedTestFailed);
       final seconds = sw.elapsedMicroseconds / 1e6;
       if (res.bodyBytes.length != bytes || seconds <= 0) {
         throw ApiException('Data uji tidak lengkap. Coba lagi.');
