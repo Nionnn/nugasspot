@@ -9,7 +9,11 @@ import 'admin_claims_tab.dart';
 /// Moderasi admin: tempat menunggu verifikasi dan laporan pengguna.
 class AdminScreen extends StatefulWidget {
   final AppUser user;
-  const AdminScreen({super.key, required this.user});
+
+  /// Dipanggil setiap kali daftar tempat menunggu selesai dimuat,
+  /// supaya titik merah di navigasi bawah ikut diperbarui.
+  final ValueChanged<int>? onPendingChanged;
+  const AdminScreen({super.key, required this.user, this.onPendingChanged});
 
   @override
   State<AdminScreen> createState() => _AdminScreenState();
@@ -40,6 +44,7 @@ class _AdminScreenState extends State<AdminScreen> {
     try {
       final items = await _service.pendingPlaces();
       if (mounted) setState(() => _places = items);
+      widget.onPendingChanged?.call(items.length);
     } on ApiException catch (e) {
       if (mounted) setState(() => _placesError = e.message);
     } finally {
@@ -188,7 +193,15 @@ class _AdminScreenState extends State<AdminScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Moderasi admin'),
-          bottom: const TabBar(tabs: [Tab(text: 'Tempat menunggu'), Tab(text: 'Laporan'), Tab(text: 'Klaim')]),
+          // Warna tab diatur eksplisit: latar app bar tosca, jadi label harus putih.
+          bottom: const TabBar(
+            labelColor: Colors.white,
+            unselectedLabelColor: Colors.white70,
+            indicatorColor: Colors.white,
+            dividerColor: Colors.transparent,
+            labelStyle: TextStyle(fontWeight: FontWeight.w700),
+            tabs: [Tab(text: 'Tempat menunggu'), Tab(text: 'Laporan'), Tab(text: 'Klaim')],
+          ),
         ),
         body: TabBarView(children: [_placesTab(), _reportsTab(), const AdminClaimsTab()]),
       ),

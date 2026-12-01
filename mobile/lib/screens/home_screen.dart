@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/admin_service.dart';
 import '../services/auth_service.dart';
 import 'admin_screen.dart';
 import 'favorites_screen.dart';
@@ -11,7 +12,10 @@ class _TabDef {
   final IconData icon;
   final IconData activeIcon;
   final Widget Function(Key key) build;
-  _TabDef(this.label, this.icon, this.activeIcon, this.build);
+
+  /// Kalau mengembalikan true, ikon tab diberi titik merah.
+  final bool Function()? showDot;
+  _TabDef(this.label, this.icon, this.activeIcon, this.build, {this.showDot});
 }
 
 /// Kerangka utama setelah login: navigasi bawah yang menyesuaikan role.
@@ -29,6 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final _visited = <int>{0};
   final _ticks = <int, int>{};
   final _placesRefresh = ValueNotifier<int>(0);
+  int _pendingPlaces = 0; // jumlah tempat menunggu verifikasi (khusus admin)
 
   late final List<_TabDef> _tabs = _buildTabs();
 
@@ -61,8 +66,13 @@ class _HomeScreenState extends State<HomeScreen> {
       case 'admin':
         return [
           places,
-          _TabDef('Moderasi', Icons.admin_panel_settings_outlined,
-              Icons.admin_panel_settings, (k) => AdminScreen(key: k, user: user)),
+          _TabDef(
+            'Moderasi',
+            Icons.admin_panel_settings_outlined,
+            Icons.admin_panel_settings,
+            (k) => AdminScreen(key: k, user: user, onPendingChanged: _setPending),
+            showDot: () => _pendingPlaces > 0,
+          ),
           profile,
         ];
       default:
@@ -76,6 +86,25 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.user.role == 'admin') _refreshPending();
+  }
+
+  void _setPending(int n) {
+    if (mounted && n != _pendingPlaces) setState(() => _pendingPlaces = n);
+  }
+
+  Future<void> _refreshPending() async {
+    try {
+      final items = await AdminService().pendingPlaces();
+      _setPending(items.length);
+    } catch (_) {
+      // Titik merah hanya penanda; kalau gagal dimuat, biarkan nilai lama.
+    }
+  }
+
+  @override
   void dispose() {
     _placesRefresh.dispose();
     super.dispose();
@@ -83,6 +112,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _select(int i) {
     if (i == _index) return;
+    if (widget.user.role == 'admin') _refreshPending();
     setState(() {
       _index = i;
       _visited.add(i);
@@ -112,8 +142,16 @@ class _HomeScreenState extends State<HomeScreen> {
         destinations: [
           for (final t in _tabs)
             NavigationDestination(
-              icon: Icon(t.icon),
-              selectedIcon: Icon(t.activeIcon),
+              icon: Badge(
+                smallSize: 10,
+                isLabelVisible: t.showDot?.call() ?? false,
+                child: Icon(t.icon),
+              ),
+              selectedIcon: Badge(
+                smallSize: 10,
+                isLabelVisible: t.showDot?.call() ?? false,
+                child: Icon(t.activeIcon),
+              ),
               label: t.label,
             ),
         ],
