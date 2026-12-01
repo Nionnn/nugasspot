@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
+import '../services/location_service.dart';
 import '../services/place_service.dart';
 
 class AddPlaceScreen extends StatefulWidget {
@@ -12,6 +13,7 @@ class AddPlaceScreen extends StatefulWidget {
 class _AddPlaceScreenState extends State<AddPlaceScreen> {
   final _formKey = GlobalKey<FormState>();
   final _service = PlaceService();
+  final _locationService = LocationService();
   final _name = TextEditingController();
   final _address = TextEditingController();
   final _desc = TextEditingController();
@@ -20,6 +22,10 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
   final _open = TextEditingController();
   final _close = TextEditingController();
   bool _busy = false;
+
+  bool _locating = false;
+  double? _accuracy; // akurasi GPS (m); null bila koordinat diisi manual
+  String? _locationError;
 
   static final _timeRe = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');
 
@@ -33,13 +39,70 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
 
   double? _num(String s) => double.tryParse(s.trim().replaceAll(',', '.'));
 
+  bool get _hasLocation {
+    final lat = _num(_lat.text);
+    final lng = _num(_lng.text);
+    return lat != null && lng != null;
+  }
+
   String? _timeValidator(String? v) {
     if (v == null || v.trim().isEmpty) return null; // opsional
     return _timeRe.hasMatch(v.trim()) ? null : 'Format HH:MM';
   }
 
+  /// Mengisi koordinat dari GPS perangkat, supaya pengguna tidak perlu tahu
+  /// apa itu latitude dan longitude.
+  Future<void> _useMyLocation() async {
+    setState(() {
+      _locating = true;
+      _locationError = null;
+    });
+    try {
+      final pos = await _locationService.current();
+      if (!mounted) return;
+      setState(() {
+        _lat.text = pos.latitude.toStringAsFixed(6);
+        _lng.text = pos.longitude.toStringAsFixed(6);
+        _accuracy = pos.accuracy;
+        _locating = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _locating = false;
+        _locationError = e.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _locating = false;
+        _locationError = 'Lokasi tidak dapat diambil. Coba lagi.';
+      });
+    }
+  }
+
+  /// Koordinat wajib ada dan masuk akal, baik dari GPS maupun isian manual.
+  bool _checkLocation() {
+    final lat = _num(_lat.text);
+    final lng = _num(_lng.text);
+    final ok = lat != null &&
+        lng != null &&
+        lat >= -90 &&
+        lat <= 90 &&
+        lng >= -180 &&
+        lng <= 180;
+    setState(() {
+      _locationError = ok
+          ? null
+          : 'Tentukan lokasi tempat dengan tombol di atas, atau isi koordinat manual.';
+    });
+    return ok;
+  }
+
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    final formOk = _formKey.currentState!.validate();
+    final locationOk = _checkLocation();
+    if (!formOk || !locationOk) return;
     setState(() => _busy = true);
     final payload = <String, dynamic>{
       'name': _name.text.trim(),
@@ -63,6 +126,151 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.message)));
     }
+  }
+
+  Widget _manualFields() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: TextFormField(
+            controller: _lat,
+            onChanged: (_) => setState(() {
+              _accuracy = null;
+              _locationError = null;
+            }),
+            keyboardType:
+                const TextInputType.numberWithOptions(decimal: true, signed: true),
+            decoration:
+                const InputDecoration(labelText: 'Latitude', hintText: '-7.2575'),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: TextFormField(
+            controller: _lng,
+            onChanged: (_) => setState(() {
+              _accuracy = null;
+              _locationError = null;
+            }),
+            keyboardType:
+                const TextInputType.numberWithOptions(decimal: true, signed: true),
+            decoration: const InputDecoration(
+                labelText: 'Longitude', hintText: '112.7521'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _locationCard() {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final has = _hasLocation;
+    final acc = _accuracy;
+    final weak = acc != null && acc > 50;
+    final warnColor = Colors.orange.shade800;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: _locationError != null ? scheme.error : scheme.outlineVariant,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Lokasi tempat',
+              style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(
+            'Berdirilah di tempat ini lalu tekan tombol di bawah. Titik ini dipakai '
+            'untuk memastikan pengukuran dilakukan di tempat yang benar.',
+            style: text.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          if (has) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  weak ? Icons.warning_amber_rounded : Icons.check_circle,
+                  size: 18,
+                  color: weak ? warnColor : scheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    acc != null
+                        ? 'Lokasi terisi (akurasi sekitar ${acc.round()} m)'
+                        : 'Koordinat terisi manual',
+                    style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+            if (weak)
+              Padding(
+                padding: const EdgeInsets.only(top: 4, left: 26),
+                child: Text(
+                  'Akurasi rendah. Pindah ke area terbuka lalu perbarui lokasi.',
+                  style: text.bodySmall?.copyWith(color: warnColor),
+                ),
+              ),
+            const SizedBox(height: 10),
+          ],
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _locating ? null : _useMyLocation,
+              icon: _locating
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.my_location),
+              label: Text(
+                _locating
+                    ? 'Mencari lokasi…'
+                    : has
+                        ? 'Perbarui lokasi saya'
+                        : 'Gunakan lokasi saya saat ini',
+              ),
+            ),
+          ),
+          if (_locationError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                _locationError!,
+                style: text.bodySmall?.copyWith(color: scheme.error),
+              ),
+            ),
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 4),
+              title: Text('Isi koordinat manual', style: text.bodySmall),
+              children: [
+                _manualFields(),
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    'Untuk pengguna lanjutan: tekan lama lokasi di peta, lalu salin angka koordinatnya.',
+                    style: text.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -100,49 +308,8 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
                   const InputDecoration(labelText: 'Deskripsi (opsional)'),
             ),
             const SizedBox(height: 4),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _lat,
-                    keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true, signed: true),
-                    decoration: const InputDecoration(
-                        labelText: 'Latitude', hintText: '-7.2575'),
-                    validator: (v) {
-                      final n = _num(v ?? '');
-                      return n == null || n < -90 || n > 90
-                          ? 'Angka -90 s/d 90'
-                          : null;
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _lng,
-                    keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true, signed: true),
-                    decoration: const InputDecoration(
-                        labelText: 'Longitude', hintText: '112.7521'),
-                    validator: (v) {
-                      final n = _num(v ?? '');
-                      return n == null || n < -180 || n > 180
-                          ? 'Angka -180 s/d 180'
-                          : null;
-                    },
-                  ),
-                ),
-              ],
-            ),
-            const Padding(
-              padding: EdgeInsets.only(top: 6, bottom: 12),
-              child: Text(
-                'Tip: klik kanan lokasi di Google Maps, lalu salin angka koordinatnya.',
-                style: TextStyle(fontSize: 12),
-              ),
-            ),
+            _locationCard(),
+            const SizedBox(height: 16),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
