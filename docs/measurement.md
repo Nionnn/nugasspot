@@ -9,11 +9,23 @@ Dokumen ini menutup keputusan bagian 19 briefing yang terkait pengukuran. Semua 
 | Radius GPS | `places.validation_radius_m` (default 100 m) | Diperiksa di backend dengan rumus Haversine. |
 | Akurasi GPS minimum | 50 m (`MAX_ACCURACY_M` di `.env`, opsional) | `accuracy_m` wajib dikirim klien. Di atas batas: ditolak. |
 | Noise meter | Estimasi dB dari mikrofon, diperlakukan sebagai **indikator relatif** | Tidak terkalibrasi. Sampling 10 detik, klien mengirim rata-rata. Audio mentah tidak disimpan. |
-| Speed test | Endpoint backend sendiri: `GET /speedtest/ping` dan `GET /speedtest/payload` | Payload acak 2 MB (maks 5 MB). Metrik: download (Mbps) dan ping (ms). Upload tidak dihitung. |
+| Speed test | Server publik Cloudflare (`https://speed.cloudflare.com/__down`), diakses langsung oleh aplikasi | Download 5 MB dan ping (median 5 sampel setelah 1 pemanasan). Upload tidak dihitung. Token login tidak dikirim ke server ini. |
 | Peta | OpenStreetMap lewat `flutter_map` | Tanpa API key. Patuhi OSM Tile Usage Policy. |
 | Data simulasi | Field `is_simulated` | Untuk demo di emulator. Wajib diberi label dan tidak dihitung pada skor (Minggu 4). |
 
-Keterbatasan: speed test mengukur koneksi ke server NugasSpot, bukan ke internet umum. Selama server berjalan lokal, hasilnya mencerminkan jaringan Wi-Fi tempat itu ke laptop pengembang. Catat ini di artikel.
+### Perubahan pada v1.1: speed test ke server publik
+
+Pada v0.3 sampai v1.0, speed test memakai endpoint backend sendiri. Selama backend berjalan di laptop, yang terukur adalah kecepatan Wi-Fi antara HP dan laptop, bukan kecepatan internet tempat tersebut. Karena judul aplikasi menyebut kecepatan internet, sejak v1.1 download dan ping diukur ke server speed test publik. Hasilnya lalu dikirim ke backend lewat `POST /places/:id/measurements`, tanpa perubahan format.
+
+Data pengukuran sebelum v1.1 (diukur ke laptop) tidak sebanding dan tidak boleh dipakai sebagai data lapangan. Hapus atau abaikan sebelum pengambilan data kafe.
+
+Keterbatasan yang tetap berlaku:
+
+- Hasil memerlukan koneksi ke internet global. Tanpa itu, speed test gagal dengan pesan yang jelas dan pengukuran tidak dikirim.
+- Mengukur jalur HP sampai server Cloudflare terdekat, bukan seluruh internet. Ini cocok untuk membandingkan kenyamanan antar tempat, tetapi bukan pengujian kapasitas ISP.
+- Waktu download mencakup latensi permintaan, jadi hasilnya sedikit lebih rendah dari kecepatan murni. Data uji 5 MB dipilih agar TCP keluar dari fase awal yang lambat; di atas 25 Mbps skor internet sudah mentok di 10, sehingga selisih kecil tidak berpengaruh.
+- Memakai sekitar 5 MB kuota per pengukuran.
+- Endpoint `/speedtest/*` di backend dipertahankan, tetapi tidak dipakai aplikasi.
 
 ## Normalisasi (0-10, makin tinggi makin nyaman)
 
@@ -22,7 +34,7 @@ Keterbatasan: speed test mengukur koneksi ke server NugasSpot, bukan ke internet
   - Download: 0 Mbps = 0, 25 Mbps atau lebih = 10, linear.
   - Ping: 30 ms atau kurang = 10, 300 ms atau lebih = 0, linear.
 
-Nilai mentah (`noise_db`, `download_mbps`, `ping_ms`) disimpan terpisah dari nilai ternormalisasi (`noise_score`, `internet_score`) sehingga aturan bisa diubah tanpa kehilangan data. Agregasi menjadi Skor Nugas dikerjakan di Minggu 4.
+Nilai mentah (`noise_db`, `download_mbps`, `ping_ms`) disimpan terpisah dari nilai ternormalisasi (`noise_score`, `internet_score`) sehingga aturan bisa diubah tanpa kehilangan data. Agregasi menjadi Skor Nugas dijelaskan di `docs/nugas-score.md`.
 
 ## Validasi
 
@@ -64,6 +76,6 @@ Body `POST /places/:id/measurements`:
 
 ## Menjalankan
 
-1. `cd backend && node scripts/migrate-measurements.js`
-2. Tambahkan `app.use('/api/v1', require('./routes/measurements'));` di `index.js`, di bawah baris yang memasang `routes/places`, lalu restart `node index.js`.
+1. `cd backend && node scripts/migrate-measurements.js` (sekali, pada database lama).
+2. Rute pengukuran sudah terpasang di `index.js`; cukup `npm run dev`.
 3. Impor `docs/postman/nugasspot_measurements.postman_collection.json`, isi `adminPassword`, jalankan **Run collection**.

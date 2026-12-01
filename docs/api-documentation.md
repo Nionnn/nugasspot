@@ -2,7 +2,7 @@
 
 Base URL: `http://localhost:3000/api/v1`
 
-Autentikasi memakai JWT: kirim header `Authorization: Bearer <token>`. Token didapat dari `POST /auth/login`.
+Autentikasi memakai JWT: kirim header `Authorization: Bearer <token>`. Token didapat dari `POST /auth/login`. Setiap permintaan terlindungi memeriksa ulang akun di database: akun yang dinonaktifkan langsung ditolak (401) dan peran yang berlaku adalah peran terbaru di database.
 
 ## Format respons
 
@@ -25,6 +25,7 @@ Gagal:
 | 403 | Peran tidak diizinkan |
 | 404 | Data tidak ditemukan |
 | 409 | Konflik (mis. klaim ganda, klaim sudah diproses) |
+| 429 | Terlalu banyak percobaan (login gagal berulang atau pendaftaran massal dari satu IP) |
 | 422 | Validasi gagal |
 | 500 | Kesalahan server |
 
@@ -41,8 +42,8 @@ Peran: `student` (mahasiswa), `owner` (pemilik tempat), `admin`.
 
 | Metode | Path | Akses | Keterangan |
 |---|---|---|---|
-| POST | `/auth/register` | publik | Registrasi akun |
-| POST | `/auth/login` | publik | Login, mengembalikan `data.token` |
+| POST | `/auth/register` | publik | Registrasi akun. Dibatasi 20 per jam per IP (`REGISTER_LIMIT`) |
+| POST | `/auth/login` | publik | Login, mengembalikan `data.token`. Dibatasi 10 percobaan gagal per 15 menit per IP (`LOGIN_FAIL_LIMIT`) |
 | GET | `/auth/me` | login | Profil pengguna saat ini |
 
 ## Tempat
@@ -74,10 +75,10 @@ Contoh: `GET /places?lat=-7.2756&lng=112.7494&radius_km=1&min_score=6&sort=dista
 
 | Metode | Path | Akses | Keterangan |
 |---|---|---|---|
-| POST | `/places/:id/measurements` | login | Kirim hasil pengukuran kebisingan/internet. Divalidasi GPS terhadap radius tempat |
+| POST | `/places/:id/measurements` | student | Kirim hasil pengukuran kebisingan/internet. Divalidasi GPS terhadap radius tempat |
 | GET | `/places/:id/measurements` | login | Riwayat pengukuran tempat |
-| GET | `/speedtest/ping` | login | Titik ukur latensi untuk speed test |
-| GET | `/speedtest/payload` | login | Muatan data untuk uji unduh |
+| GET | `/speedtest/ping` | login | Titik ukur latensi ke server NugasSpot. **Tidak dipakai aplikasi sejak v1.1** (lihat `docs/measurement.md`) |
+| GET | `/speedtest/payload` | login | Muatan acak 100 KB sampai 5 MB. **Tidak dipakai aplikasi sejak v1.1** |
 
 ## Laporan fasilitas
 

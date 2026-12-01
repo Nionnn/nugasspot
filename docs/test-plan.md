@@ -11,11 +11,15 @@ Pengujian fungsional backend (REST API), hak akses per peran, validasi input dan
 | Backend | Node.js + Express, `http://localhost:3000/api/v1` |
 | Database | MySQL lokal |
 | Mobile | Flutter di Chrome (pengembangan) dan iPhone (perangkat nyata) |
-| Alat | Skrip `curl` di `backend/scripts`, koleksi Postman di `docs/postman` |
+| Alat | Tes unit (`npm test`), skrip `curl` di `backend/scripts`, koleksi Postman di `docs/postman` |
 
 Akun uji dan cara menjalankan server ada di `README.md`.
 
-## 3. Pengujian otomatis (skrip)
+## 3. Pengujian otomatis
+
+Tes unit (`cd backend && npm test`, tanpa database): 15 tes, 15 lolos. Mencakup perhitungan Skor Nugas (7 tes) serta middleware autentikasi dan pembatasan login (8 tes).
+
+Skrip integrasi berikut membutuhkan server dan database hidup.
 
 Jalankan saat server hidup. Contoh perintah ada di bagian "Pengujian" pada `README.md`.
 
@@ -104,10 +108,11 @@ Hasil:
 - Skor Nugas muncul setelah 4 pengukuran dan 2 laporan: 4.8 dari 10 (ketenangan 2.4, internet 8.3, stopkontak 5.0, keramaian 3.0). Hitungan manual dengan bobot 35/30/20/15 sama dengan yang tampil.
 - Moderasi: skor tempat berubah setelah satu laporan dihapus oleh admin.
 - Dashboard pemilik, edit info tempat, favorit, dan daftar tempat berfungsi.
-- Temuan: jam buka tempat uji tampil "06:00 - 06:00". Perlu dicek apakah ini data yang terisi sama atau memang buka 24 jam.
+- Temuan: jam buka tempat uji tampil "06:00 - 06:00". Penyebabnya data, bukan kode: parser impor OSM mengosongkan format yang tidak dikenal, jadi nilai itu diisi manual pada tempat uji. Perbaiki lewat layar edit owner atau langsung di database.
 
 ## 8. Keterbatasan
 
 - Nilai dB dari mikrofon ponsel adalah estimasi dan indikator relatif, bukan hasil alat terkalibrasi.
 - Speed test dipengaruhi jaringan, server tujuan, dan perangkat, serta memakai kuota data.
 - Pengujian dilakukan pada lingkungan lokal, bukan server produksi.
+- Uji perangkat nyata pada bagian 7 dilakukan sebelum v1.1. Saat itu speed test mengukur jalur HP ke laptop, sehingga angka internet pada hasil tersebut tidak mewakili internet tempat uji. Pengukuran ulang dengan v1.1 dicatat di `docs/field-test.md`.
