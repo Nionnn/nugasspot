@@ -2,7 +2,7 @@ require('dotenv').config();
 // Membuat akun owner uji (password sama dengan akun admin uji) dan mereset
 // status klaim untuk tempat uji, supaya test-owner.sh bisa diulang.
 //   cd backend && PLACE_ID=1 node scripts/seed-owner.js
-// Akun: owner@nugasspot.test / admin2005 (hash disalin dari admin@nugasspot.test)
+// Akun: owner@nugasspot.test (password sama dengan admin@nugasspot.test, hash disalinnya)
 const pool = require('../db');
 
 (async () => {

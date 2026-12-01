@@ -5,11 +5,11 @@
 BASE="${BASE:-http://localhost:3000/api/v1}"
 PLACE_ID="${PLACE_ID:-1}"
 O_EMAIL="${O_EMAIL:-owner@nugasspot.test}"
-O_PASS="${O_PASS:-admin2005}"
+O_PASS="${O_PASS:?Isi O_PASS (password akun owner uji)}"
 S_EMAIL="${S_EMAIL:-mahasiswa.postman@example.com}"
 S_PASS="${S_PASS:-passwordUji123}"
 A_EMAIL="${A_EMAIL:-admin@nugasspot.test}"
-A_PASS="${A_PASS:-admin2005}"
+A_PASS="${A_PASS:?Isi A_PASS (password akun admin)}"
 
 PASS=0; FAIL=0
 # j <path>: ambil nilai JSON dari stdin, mis. j data.id
