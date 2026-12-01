@@ -1,10 +1,31 @@
 const express = require('express');
+const { rateLimit } = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const pool = require('../db');
 const { authenticate } = require('../middleware/auth');
 
 const router = express.Router();
+
+// Pembatasan percobaan (per alamat IP) untuk mengurangi tebak password dan spam akun.
+// Login: hanya percobaan GAGAL yang dihitung, jadi pemakaian normal tidak terkena.
+const tooMany = (message) => ({ success: false, message });
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.LOGIN_FAIL_LIMIT) || 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: tooMany('Terlalu banyak percobaan login. Coba lagi dalam 15 menit.'),
+});
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: Number(process.env.REGISTER_LIMIT) || 20,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: tooMany('Terlalu banyak pendaftaran dari jaringan ini. Coba lagi nanti.'),
+});
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function signToken(user) {
@@ -17,7 +38,7 @@ function publicUser(u) {
   return { id: u.id, name: u.name, email: u.email, role: u.role };
 }
 
-router.post('/register', async (req, res) => {
+router.post('/register', registerLimiter, async (req, res) => {
   const { name, email, password, role } = req.body || {};
   const errors = {};
   if (!name || name.trim().length < 2) errors.name = ['Nama minimal 2 karakter'];
@@ -51,7 +72,7 @@ router.post('/register', async (req, res) => {
   }
 });
 
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
   const { email, password } = req.body || {};
   if (!email || !password) {
     return res.status(422).json({ success: false, message: 'Email dan password wajib diisi' });
