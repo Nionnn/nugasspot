@@ -23,6 +23,13 @@ class OsmAttribution extends StatelessWidget {
   }
 }
 
+// Asumsi skala skor 0-10. Ubah batas di sini kalau skalanya berbeda.
+Color _scoreColor(double score) {
+  if (score >= 7) return const Color(0xFF107C10); // hijau
+  if (score >= 4) return const Color(0xFFC19C00); // kuning
+  return const Color(0xFFD83B01); // oranye
+}
+
 class ScoreBadge extends StatelessWidget {
   final Place place;
   const ScoreBadge({super.key, required this.place});
@@ -30,14 +37,53 @@ class ScoreBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return CircleAvatar(
-      radius: 22,
-      backgroundColor: place.score == null
-          ? scheme.surfaceContainerHighest
-          : scheme.primaryContainer,
+    final score = place.score;
+    final hasScore = score != null;
+    final color = hasScore ? _scoreColor(score.toDouble()) : scheme.outline;
+
+    return Container(
+      width: 52,
+      height: 52,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: hasScore
+          ? Text(
+              place.scoreLabel,
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 17,
+                color: color,
+              ),
+            )
+          : Icon(Icons.hourglass_empty_rounded, size: 22, color: color),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  final String text;
+  final Color color;
+  const _Tag(this.text, this.color);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+      ),
       child: Text(
-        place.scoreLabel,
-        style: const TextStyle(fontWeight: FontWeight.w700),
+        text,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
       ),
     );
   }
@@ -50,6 +96,12 @@ class PlaceListView extends StatelessWidget {
   final Set<int>? favoriteIds; // null = tanpa ikon hati
   final void Function(Place)? onToggleFavorite;
 
+  /// Pemuatan bertahap (opsional). Tanpa ini, daftar tampil apa adanya.
+  final VoidCallback? onLoadMore;
+  final bool hasMore;
+  final bool loadingMore;
+  final ScrollController? controller;
+
   const PlaceListView({
     super.key,
     required this.places,
@@ -57,6 +109,10 @@ class PlaceListView extends StatelessWidget {
     required this.onRefresh,
     this.favoriteIds,
     this.onToggleFavorite,
+    this.onLoadMore,
+    this.hasMore = false,
+    this.loadingMore = false,
+    this.controller,
   });
 
   @override
@@ -74,46 +130,134 @@ class PlaceListView extends StatelessWidget {
                 ),
               ],
             )
-          : ListView.separated(
-              itemCount: places.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (context, i) {
-                final p = places[i];
-                return ListTile(
-                  leading: ScoreBadge(place: p),
-                  title: Text(p.name),
-                  subtitle: Text(
-                    p.status == 'verified'
-                        ? p.address
-                        : '${p.address}\n${p.statusLabel}',
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  isThreeLine: p.status != 'verified',
-                  trailing: onToggleFavorite == null
-                      ? const Icon(Icons.chevron_right)
-                      : Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: favoriteIds?.contains(p.id) == true
-                                  ? 'Hapus dari favorit'
-                                  : 'Tambah ke favorit',
-                              icon: Icon(
-                                favoriteIds?.contains(p.id) == true
-                                    ? Icons.favorite
-                                    : Icons.favorite_border,
-                                color: favoriteIds?.contains(p.id) == true ? Colors.red : null,
-                              ),
-                              onPressed: () => onToggleFavorite!(p),
-                            ),
-                            const Icon(Icons.chevron_right),
-                          ],
-                        ),
-                  onTap: () => onTap(p),
-                );
+          : NotificationListener<ScrollNotification>(
+              onNotification: (n) {
+                if (hasMore &&
+                    !loadingMore &&
+                    onLoadMore != null &&
+                    n.metrics.extentAfter < 400) {
+                  onLoadMore!();
+                }
+                return false;
               },
+              child: ListView.builder(
+                controller: controller,
+                physics: const AlwaysScrollableScrollPhysics(),
+                // Ruang bawah supaya tombol "Tambah tempat" tidak menutupi kartu terakhir.
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                itemCount: places.length + (hasMore ? 1 : 0),
+                itemBuilder: (context, i) {
+                  if (i >= places.length) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: Center(
+                        child: SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                    );
+                  }
+                  return _PlaceCard(
+                    place: places[i],
+                    onTap: onTap,
+                    favoriteIds: favoriteIds,
+                    onToggleFavorite: onToggleFavorite,
+                  );
+                },
+              ),
             ),
+    );
+  }
+}
+
+class _PlaceCard extends StatelessWidget {
+  final Place place;
+  final void Function(Place) onTap;
+  final Set<int>? favoriteIds;
+  final void Function(Place)? onToggleFavorite;
+
+  const _PlaceCard({
+    required this.place,
+    required this.onTap,
+    this.favoriteIds,
+    this.onToggleFavorite,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final isFav = favoriteIds?.contains(place.id) == true;
+    final verified = place.status == 'verified';
+
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 10),
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => onTap(place),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ScoreBadge(place: place),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      place.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      place.address,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        if (place.score == null)
+                          _Tag('Belum ada skor', scheme.outline),
+                        if (!verified)
+                          _Tag(place.statusLabel, const Color(0xFFD83B01)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (onToggleFavorite != null)
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip:
+                      isFav ? 'Hapus dari favorit' : 'Tambah ke favorit',
+                  icon: Icon(
+                    isFav ? Icons.favorite : Icons.favorite_border,
+                    color: isFav ? Colors.red : null,
+                  ),
+                  onPressed: () => onToggleFavorite!(place),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

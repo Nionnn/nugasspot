@@ -12,7 +12,8 @@ class UnauthorizedException extends ApiException {
 class PlaceService {
   final _auth = AuthService();
 
-  Future<List<Place>> list({
+  /// Satu halaman hasil beserta total seluruh hasil di server.
+  Future<({List<Place> items, int total})> listPage({
     String? q,
     double? minScore,
     double? maxScore,
@@ -20,8 +21,14 @@ class PlaceService {
     double? lng,
     double? radiusKm,
     String sort = 'name',
+    int page = 1,
+    int limit = 50,
   }) async {
-    final params = <String, String>{'sort': sort, 'limit': '50'};
+    final params = <String, String>{
+      'sort': sort,
+      'limit': '$limit',
+      'page': '$page',
+    };
     if (q != null && q.isNotEmpty) params['q'] = q;
     if (minScore != null) params['min_score'] = minScore.toString();
     if (maxScore != null) params['max_score'] = maxScore.toString();
@@ -32,8 +39,33 @@ class PlaceService {
     }
     final uri = Uri.parse('${AppConfig.baseUrl}/places').replace(queryParameters: params);
     final body = await _send('GET', uri);
-    final items = (body['data']['items'] as List).cast<Map<String, dynamic>>();
-    return items.map(Place.fromJson).toList();
+    final data = body['data'] as Map<String, dynamic>;
+    final items = (data['items'] as List).cast<Map<String, dynamic>>();
+    final list = items.map(Place.fromJson).toList();
+    final total = (data['total'] as num?)?.toInt() ?? list.length;
+    return (items: list, total: total);
+  }
+
+  /// Halaman pertama saja (dipertahankan untuk layar lain).
+  Future<List<Place>> list({
+    String? q,
+    double? minScore,
+    double? maxScore,
+    double? lat,
+    double? lng,
+    double? radiusKm,
+    String sort = 'name',
+  }) async {
+    final r = await listPage(
+      q: q,
+      minScore: minScore,
+      maxScore: maxScore,
+      lat: lat,
+      lng: lng,
+      radiusKm: radiusKm,
+      sort: sort,
+    );
+    return r.items;
   }
 
   Future<Place> detail(int id) async {
