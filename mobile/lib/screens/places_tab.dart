@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+
 import '../models/place.dart';
 import '../services/auth_service.dart';
 import '../services/place_service.dart';
@@ -53,7 +55,8 @@ class _PlacesTabState extends State<PlacesTab> {
   bool get _hasMore => _places.length < _total;
 
   int get _activeFilters =>
-      ((_minScore != null || _maxScore != null) ? 1 : 0) + (_radiusKm != null ? 1 : 0);
+      ((_minScore != null || _maxScore != null) ? 1 : 0) +
+      (_radiusKm != null ? 1 : 0);
 
   @override
   void initState() {
@@ -136,7 +139,8 @@ class _PlacesTabState extends State<PlacesTab> {
       await _logout();
     } on ApiException catch (e) {
       if (mounted && gen == _gen) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
       }
     } finally {
       if (mounted && gen == _gen) setState(() => _loadingMore = false);
@@ -182,7 +186,8 @@ class _PlacesTabState extends State<PlacesTab> {
           _favIds = {..._favIds, p.id};
         }
       });
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -206,15 +211,17 @@ class _PlacesTabState extends State<PlacesTab> {
   }
 
   Future<void> _openAdd() async {
-    final added = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const AddPlaceScreen()),
-    );
+    final added = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => const AddPlaceScreen()));
     if (added == true) _load();
   }
 
   void _onSearchChanged(String _) {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 400), () => _load(toTop: true));
+    _debounce = Timer(
+      const Duration(milliseconds: 400),
+      () => _load(toTop: true),
+    );
   }
 
   void _setSort(String v) {
@@ -228,7 +235,8 @@ class _PlacesTabState extends State<PlacesTab> {
       if (perm == LocationPermission.denied) {
         perm = await Geolocator.requestPermission();
       }
-      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
         return null;
       }
       return await Geolocator.getCurrentPosition(
@@ -242,7 +250,8 @@ class _PlacesTabState extends State<PlacesTab> {
     }
   }
 
-  String _radiusLabel(double r) => r < 1 ? '${(r * 1000).round()} m' : '${r.round()} km';
+  String _radiusLabel(double r) =>
+      r < 1 ? '${(r * 1000).round()} m' : '${r.round()} km';
 
   Future<void> _openFilters() async {
     var range = RangeValues(_minScore ?? 0, _maxScore ?? 10);
@@ -252,21 +261,30 @@ class _PlacesTabState extends State<PlacesTab> {
       isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => Padding(
-          padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(ctx).viewInsets.bottom),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            16 + MediaQuery.of(ctx).viewInsets.bottom,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Filter', style: Theme.of(ctx).textTheme.titleLarge),
               const SizedBox(height: 16),
-              Text('Skor Nugas: ${range.start.toStringAsFixed(1)} - ${range.end.toStringAsFixed(1)}'),
+              Text(
+                'Skor Nugas: ${range.start.toStringAsFixed(1)} - ${range.end.toStringAsFixed(1)}',
+              ),
               RangeSlider(
                 values: range,
                 min: 0,
                 max: 10,
                 divisions: 20,
                 labels: RangeLabels(
-                    range.start.toStringAsFixed(1), range.end.toStringAsFixed(1)),
+                  range.start.toStringAsFixed(1),
+                  range.end.toStringAsFixed(1),
+                ),
                 onChanged: (v) => setSheet(() => range = v),
               ),
               const SizedBox(height: 8),
@@ -317,7 +335,9 @@ class _PlacesTabState extends State<PlacesTab> {
       if (pos == null) {
         radius = null;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Lokasi tidak tersedia, filter jarak tidak dipakai')),
+          const SnackBar(
+            content: Text('Lokasi tidak tersedia, filter jarak tidak dipakai'),
+          ),
         );
       } else {
         _pos = pos;
@@ -342,9 +362,11 @@ class _PlacesTabState extends State<PlacesTab> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(_error!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              Text(
+                _error!,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
               const SizedBox(height: 16),
               FilledButton(onPressed: _load, child: const Text('Coba lagi')),
             ],
@@ -367,13 +389,13 @@ class _PlacesTabState extends State<PlacesTab> {
   }
 
   Widget _squareButton(ColorScheme scheme, Widget child) => Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: scheme.outlineVariant),
-        ),
-        child: child,
-      );
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: scheme.outlineVariant),
+    ),
+    child: child,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -412,7 +434,9 @@ class _PlacesTabState extends State<PlacesTab> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             decoration: BoxDecoration(
               color: scheme.primary,
-              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(24),
+              ),
             ),
             child: Row(
               children: [
@@ -507,9 +531,7 @@ class _PlacesTabState extends State<PlacesTab> {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   '${_places.length} dari $_total tempat',
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
+                  style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ),
