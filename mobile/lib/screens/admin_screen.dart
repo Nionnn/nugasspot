@@ -200,7 +200,7 @@ class _AdminScreenState extends State<AdminScreen> {
             indicatorColor: Colors.white,
             dividerColor: Colors.transparent,
             labelStyle: TextStyle(fontWeight: FontWeight.w700),
-            tabs: [Tab(text: 'Tempat menunggu'), Tab(text: 'Laporan'), Tab(text: 'Klaim')],
+            tabs: [Tab(text: 'Menunggu'), Tab(text: 'Laporan'), Tab(text: 'Klaim')],
           ),
         ),
         body: TabBarView(children: [_placesTab(), _reportsTab(), const AdminClaimsTab()]),
