@@ -6,6 +6,9 @@ const authRoutes = require('./routes/auth');
 const { authenticate, requireRole } = require('./middleware/auth');
 
 const app = express();
+// Di Railway, permintaan lewat 1 proxy. Tanpa ini, semua pengguna terlihat berasal dari
+// IP proxy yang sama, sehingga batas percobaan login/daftar berlaku untuk SEMUA orang.
+app.set('trust proxy', 1);
 app.use(cors());
 app.use(express.json());
 
