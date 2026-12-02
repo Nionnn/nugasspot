@@ -134,8 +134,11 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final point = LatLng(p.latitude, p.longitude);
+    // Jam buka sama dengan jam tutup (mis. 06:00 – 06:00) berarti buka 24 jam.
     final hours = (p.openTime != null && p.closeTime != null)
-        ? '${p.openTime} – ${p.closeTime}'
+        ? (p.openTime == p.closeTime
+            ? 'Buka 24 jam'
+            : '${p.openTime} – ${p.closeTime}')
         : 'Belum diisi';
 
     return ListView(

@@ -4,7 +4,7 @@ Dokumen ini menjadi bahan bab pengujian artikel. Isi di lokasi, jangan dari inga
 
 ## Prasyarat (sekali saja)
 
-- Aplikasi v1.1 (speed test ke server publik) terpasang di HP, backend dapat dijangkau dari HP.
+- Aplikasi v1.2 (speed test paralel ke server publik) terpasang di HP, backend dapat dijangkau dari HP.
 - Pengukuran lama sudah dipensiunkan: `CONFIRM=yes node scripts/retire-old-measurements.js`.
 - HP dan perangkat yang sama dipakai di semua lokasi. Catat modelnya di bawah.
 - Siapkan pembanding: aplikasi speed test lain (mis. fast.com) dan aplikasi pengukur suara gratis. Pembanding dipakai untuk memeriksa kewajaran, bukan sebagai kebenaran mutlak.

@@ -8,9 +8,17 @@ class AppConfig {
   /// Token login tidak pernah dikirim ke server ini.
   static const String speedTestBase = 'https://speed.cloudflare.com';
 
-  /// Ukuran data uji download (byte). Cukup besar agar TCP keluar dari slow start,
-  /// cukup kecil agar hemat kuota.
-  static const int speedTestBytes = 5 * 1000 * 1000;
+  /// Parameter speed test download (lihat MeasurementService.measureDownload).
+  /// Beberapa koneksi paralel + waktu tetap, supaya mendekati Fast.com/Speedtest.
+  static const int speedTestStreams = 4;
+  static const int speedTestChunkBytes = 25 * 1000 * 1000; // per permintaan
+  static const Duration speedTestWarmup = Duration(seconds: 1); // tidak dihitung
+  static const int speedTestWarmupBytes = 10 * 1000 * 1000; // atau 10 MB pertama
+  static const Duration speedTestMaxDuration = Duration(seconds: 7);
+  static const Duration speedTestMinWindow = Duration(milliseconds: 1500);
+
+  /// Batas total data per pengukuran (hemat kuota di koneksi sangat cepat).
+  static const int speedTestByteCap = 80 * 1000 * 1000;
 
   /// Alamat server untuk HP fisik: flutter run --dart-define=API_HOST=192.168.1.10
   static const String _host = String.fromEnvironment('API_HOST');

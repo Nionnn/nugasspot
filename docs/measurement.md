@@ -9,7 +9,7 @@ Dokumen ini menutup keputusan bagian 19 briefing yang terkait pengukuran. Semua 
 | Radius GPS | `places.validation_radius_m` (default 100 m) | Diperiksa di backend dengan rumus Haversine. |
 | Akurasi GPS minimum | 50 m (`MAX_ACCURACY_M` di `.env`, opsional) | `accuracy_m` wajib dikirim klien. Di atas batas: ditolak. |
 | Noise meter | Estimasi dB dari mikrofon, diperlakukan sebagai **indikator relatif** | Tidak terkalibrasi. Sampling 10 detik, klien mengirim rata-rata. Audio mentah tidak disimpan. |
-| Speed test | Server publik Cloudflare (`https://speed.cloudflare.com/__down`), diakses langsung oleh aplikasi | Download 5 MB dan ping (median 5 sampel setelah 1 pemanasan). Upload tidak dihitung. Token login tidak dikirim ke server ini. |
+| Speed test | Server publik Cloudflare (`https://speed.cloudflare.com/__down`), diakses langsung oleh aplikasi | Download 4 koneksi paralel selama maks. 7 detik (1 detik pertama dibuang, batas 80 MB) dan ping (median 5 sampel setelah 1 pemanasan). Upload tidak dihitung. Token login tidak dikirim ke server ini. |
 | Peta | OpenStreetMap lewat `flutter_map` | Tanpa API key. Patuhi OSM Tile Usage Policy. |
 | Data simulasi | Field `is_simulated` | Untuk demo di emulator. Wajib diberi label dan tidak dihitung pada skor (Minggu 4). |
 
@@ -23,9 +23,15 @@ Keterbatasan yang tetap berlaku:
 
 - Hasil memerlukan koneksi ke internet global. Tanpa itu, speed test gagal dengan pesan yang jelas dan pengukuran tidak dikirim.
 - Mengukur jalur HP sampai server Cloudflare terdekat, bukan seluruh internet. Ini cocok untuk membandingkan kenyamanan antar tempat, tetapi bukan pengujian kapasitas ISP.
-- Waktu download mencakup latensi permintaan, jadi hasilnya sedikit lebih rendah dari kecepatan murni. Data uji 5 MB dipilih agar TCP keluar dari fase awal yang lambat; di atas 25 Mbps skor internet sudah mentok di 10, sehingga selisih kecil tidak berpengaruh.
-- Memakai sekitar 5 MB kuota per pengukuran.
+- Waktu download mencakup latensi permintaan, jadi hasilnya sedikit lebih rendah dari kecepatan murni. Pemanasan 1 detik dibuang agar TCP keluar dari fase awal yang lambat; di atas 25 Mbps skor internet sudah mentok di 10, sehingga selisih kecil tidak berpengaruh.
+- Memakai kuota hingga 80 MB per pengukuran (lebih sedikit di koneksi lambat).
 - Endpoint `/speedtest/*` di backend dipertahankan, tetapi tidak dipakai aplikasi.
+
+### Perubahan pada v1.2: download paralel
+
+Uji lapangan di Kedai Moncer menunjukkan aplikasi (satu koneksi, 5 MB) membaca 30,2 Mbps, sedangkan Fast.com 190 Mbps dan Speedtest 258,85 Mbps. Penyebabnya diduga satu koneksi pendek yang tidak sempat keluar dari TCP slow start. Sejak v1.2 download memakai 4 koneksi paralel dengan jendela ukur tetap, tanpa menghitung 1 detik pertama. Format kirim ke backend tidak berubah.
+
+Keterbatasan: angka tetap bukan angka Fast.com (server, jumlah koneksi, dan cara hitung berbeda), jadi catat pembanding di tiap kafe. Data uji bisa mencapai 80 MB per pengukuran di koneksi sangat cepat. Pengukuran v1.1 (satu koneksi) meremehkan koneksi cepat dan tidak sebanding dengan v1.2; pensiunkan sebelum pengambilan data resmi.
 
 ## Normalisasi (0-10, makin tinggi makin nyaman)
 

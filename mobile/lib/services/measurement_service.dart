@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../config.dart';
@@ -76,28 +77,94 @@ class MeasurementService {
     return times[times.length ~/ 2];
   }
 
-  /// Download (Mbps) dari server speed test publik. Waktu mencakup latensi
-  /// permintaan, jadi hasilnya sedikit lebih rendah dari kecepatan murni.
-  Future<double> measureDownload({int bytes = AppConfig.speedTestBytes}) async {
-    final client = http.Client();
-    try {
-      final sw = Stopwatch()..start();
-      final res = await client.get(_speedUri(bytes)).timeout(const Duration(seconds: 30));
-      sw.stop();
-      if (res.statusCode != 200) throw ApiException(_speedTestFailed);
-      final seconds = sw.elapsedMicroseconds / 1e6;
-      if (res.bodyBytes.length != bytes || seconds <= 0) {
-        throw ApiException('Data uji tidak lengkap. Coba lagi.');
+  /// Download (Mbps) dari server speed test publik, memakai beberapa koneksi
+  /// paralel seperti Fast.com/Speedtest.
+  ///
+  /// Cara kerja:
+  /// - [AppConfig.speedTestStreams] koneksi mengunduh bersamaan; tiap koneksi
+  ///   mengulang permintaan sampai waktu habis.
+  /// - Detik pertama ([AppConfig.speedTestWarmup]) dibuang supaya TCP slow start
+  ///   dan jabat tangan TLS tidak menurunkan angka.
+  /// - Berhenti saat waktu maksimum habis atau total data mencapai batas kuota.
+  /// - Mbps = byte yang diterima SETELAH pemanasan / lamanya jendela ukur.
+  Future<double> measureDownload() async {
+    final streams = AppConfig.speedTestStreams;
+    final maxDuration = AppConfig.speedTestMaxDuration;
+    final warmup = AppConfig.speedTestWarmup;
+    final byteCap = AppConfig.speedTestByteCap;
+
+    final clients = List.generate(streams, (_) => http.Client());
+    final sw = Stopwatch()..start();
+    var total = 0;
+    var warmBytes = 0;
+    var warmElapsed = Duration.zero;
+    var warmMarked = false;
+    var stop = false;
+    var failures = 0;
+    var lastByteAt = Duration.zero;
+
+    void tick() {
+      final e = sw.elapsed;
+      lastByteAt = e;
+      if (!warmMarked && (e >= warmup || total >= AppConfig.speedTestWarmupBytes)) {
+        warmMarked = true;
+        warmBytes = total;
+        warmElapsed = e;
       }
-      final mbps = (res.bodyBytes.length * 8) / 1e6 / seconds;
-      return mbps > 2000 ? 2000 : mbps; // batas validasi backend
-    } on ApiException {
-      rethrow;
-    } catch (_) {
-      throw ApiException('Speed test gagal atau terlalu lama. Periksa koneksi lalu coba lagi.');
-    } finally {
-      client.close();
+      if (e >= maxDuration || total >= byteCap) stop = true;
     }
+
+    Future<void> worker(http.Client client) async {
+      while (!stop) {
+        try {
+          final req = http.Request('GET', _speedUri(AppConfig.speedTestChunkBytes));
+          final res = await client.send(req).timeout(const Duration(seconds: 8));
+          if (res.statusCode != 200) {
+            failures++;
+            return;
+          }
+          await for (final chunk in res.stream) {
+            total += chunk.length;
+            tick();
+            if (stop) break; // berhenti membaca = koneksi dibatalkan
+          }
+        } catch (_) {
+          failures++;
+          return;
+        }
+      }
+    }
+
+    try {
+      // Pengaman: koneksi yang macet tanpa data tidak boleh menggantung selamanya.
+      await Future.wait(clients.map(worker)).timeout(maxDuration + const Duration(seconds: 4));
+    } on TimeoutException {
+      stop = true; // pakai data yang sudah terkumpul
+    } finally {
+      for (final c in clients) {
+        c.close();
+      }
+    }
+    sw.stop();
+
+    final end = lastByteAt; // waktu byte terakhir, bukan waktu macet
+    final windowSeconds = (end - warmElapsed).inMicroseconds / 1e6;
+    final windowBytes = total - warmBytes;
+
+    // Tidak ada satu pun koneksi yang menghasilkan data, atau jendela ukur terlalu
+    // singkat untuk dipercaya (mis. koneksi putus di tengah).
+    if (!warmMarked || total == 0 || (failures >= streams && windowBytes <= 0)) {
+      throw ApiException(_speedTestFailed);
+    }
+    // Jendela pendek hanya wajar bila batas kuota tercapai (koneksi sangat cepat).
+    final capped = total >= byteCap;
+    final tooShort = windowSeconds < AppConfig.speedTestMinWindow.inMicroseconds / 1e6;
+    if (windowBytes <= 0 || windowSeconds <= 0 || (tooShort && !capped)) {
+      throw ApiException('Data uji tidak cukup. Coba ukur ulang.');
+    }
+
+    final mbps = (windowBytes * 8) / 1e6 / windowSeconds;
+    return mbps > 2000 ? 2000 : mbps; // batas validasi backend
   }
 
   Future<SubmitOutcome> submit({

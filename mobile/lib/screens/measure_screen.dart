@@ -189,7 +189,7 @@ class _MeasureScreenState extends State<MeasureScreen> {
         const SizedBox(height: 4),
         Text(
           'Pengukuran sah jika Anda berada dalam ${p.radiusM} m dari titik tempat '
-          'dan akurasi GPS 50 m atau lebih baik. Speed test mengukur koneksi internet tempat ini dan memakai sekitar 5 MB data.',
+          'dan akurasi GPS 50 m atau lebih baik. Speed test mengukur koneksi internet tempat ini selama sekitar 7 detik dan memakai data hingga 80 MB (lebih hemat jika koneksi lambat).',
         ),
       ],
     );
