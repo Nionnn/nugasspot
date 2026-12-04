@@ -5,11 +5,11 @@ Dokumen ini menjadi bahan bab pengujian artikel. Isi di lokasi, jangan dari inga
 ## Prasyarat (sekali saja)
 
 - Aplikasi v1.2 (speed test paralel ke server publik) terpasang di HP, backend dapat dijangkau dari HP.
-- Pengukuran lama sudah dipensiunkan: `CONFIRM=yes node scripts/retire-old-measurements.js`.
+- Pengukuran v1.1 (satu koneksi) tidak dipensiunkan: hasilnya hampir sama dengan v1.2 (30,2 vs 31,6 Mbps di Kedai Moncer), jadi tetap dihitung. Sebutkan di laporan bahwa sebagian data awal memakai v1.1.
 - HP dan perangkat yang sama dipakai di semua lokasi. Catat modelnya di bawah.
 - Siapkan pembanding: aplikasi speed test lain (mis. fast.com) dan aplikasi pengukur suara gratis. Pembanding dipakai untuk memeriksa kewajaran, bukan sebagai kebenaran mutlak.
 
-Perangkat: ............................  Versi OS: ............  Jaringan: Wi-Fi tempat / seluler (coret salah satu)
+Perangkat: iPhone  Versi OS: iOS 27.3  Jaringan: Wi-Fi tempat
 
 ## Prosedur per kafe
 
@@ -34,6 +34,21 @@ Salin satu blok per kafe.
 Skor Nugas: ...... (Tenang ......, Internet ......, Stopkontak ......, Keramaian ......)  Jumlah sampel: ......
 
 Kendala / kejadian aneh: ................................................................
+
+## Data terisi
+
+**Kafe**: Kedai Moncer (buka 24 jam, Jl. Ngagel No.145, Surabaya)  **Tanggal**: 2-3 Desember 2026 (malam)  **Kondisi**: belum dicatat
+
+| # | Jam | dB (app) | dB (pembanding) | Download Mbps (app) | Download Mbps (pembanding) | Ping ms | Jarak GPS (m) | Akurasi (m) | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 23.54 | 73,8 | - | 30,2 (v1.1) | 190 (Fast.com 23.50), 258,85 (Speedtest 23.49) | 67 | - | ±0 | valid |
+| 2 | 00.13 | 71,0 | - | 31,6 (v1.2) | 71 (Fast.com 00.14) | 68 | - | ±11 | dikirim |
+
+Catatan: basis data mencatat 6 pengukuran untuk tempat ini (4 lainnya belum tercatat rinci di sini). Lengkapi dari riwayat aplikasi bila diperlukan.
+
+Skor Nugas: 6,1 pada 3 data pendukung (Tenang 2,5, Internet 9,3, Stopkontak 10,0, Keramaian 3,0). Kartu berikutnya: 6 pengukuran, Internet 9,5, Stopkontak 10,0, Keramaian 3,0, 2 nilai ekstrem diabaikan.
+
+Kendala / kejadian aneh: Fast.com berubah dari 190 ke 71 Mbps dalam satu malam, sedangkan aplikasi stabil di 30-32 Mbps. Jam buka "06:00 - 06:00" ternyata benar (24 jam), tampilan diperbaiki menjadi "Buka 24 jam". dB pembanding (pengukur suara lain) belum diisi.
 
 ## Rekap (isi setelah semua kafe)
 

@@ -61,13 +61,26 @@ flutter run --release -d <id-perangkat> --dart-define=API_HOST=<IP-komputer>
 
 Komputer dan iPhone harus berada di jaringan Wi-Fi yang sama.
 
-## Akun uji (khusus lingkungan lokal)
+## Server online (Railway)
 
-Akun admin dibuat oleh `scripts/seed-admin.js` dari `ADMIN_EMAIL` dan `ADMIN_PASSWORD` di `.env`. Akun owner uji dibuat oleh `scripts/seed-owner.js` dengan password yang sama dengan akun admin. Password tidak ditulis di repository; simpan di `.env` dan jangan dipakai ulang di layanan lain.
+Backend dan MySQL berjalan di Railway: `https://nugasspot-production.up.railway.app` (cek: `/api/v1/health`). Akses publik database dimatikan; server memakai jalur internal Railway. Aplikasi di HP dibangun dengan alamat ini:
+
+```bash
+cd mobile
+flutter run --release --dart-define=API_URL=https://nugasspot-production.up.railway.app
+```
+
+Database online terpisah dari database lokal. Akun, tempat, dan pengukuran di keduanya tidak saling terbawa. Trial Railway terbatas sekitar 30 hari sejak 2 Desember 2026.
+
+## Akun uji
+
+Akun admin dibuat oleh `scripts/seed-admin.js` dari `ADMIN_EMAIL` dan `ADMIN_PASSWORD` di `.env`. Akun owner uji dibuat oleh `scripts/seed-owner.js` dengan password yang sama dengan akun admin. Akun mahasiswa uji dibuat oleh `scripts/seed-student.js` (`STUDENT_EMAIL`, `STUDENT_PASSWORD`). Password tidak ditulis di repository; simpan di `.env` dan jangan dipakai ulang di layanan lain.
+
+**Lokal dan online berbeda.** Tabel di bawah berlaku untuk database lokal. Di server online hanya akun admin dan akun yang didaftarkan lewat aplikasi yang ada; `mahasiswa.postman@example.com` tidak otomatis tersedia di sana. Cara termudah: daftar akun mahasiswa baru lewat layar daftar di aplikasi (email tidak diverifikasi pada versi ini).
 
 | Peran | Email | Password |
 |---|---|---|
-| Mahasiswa | mahasiswa.postman@example.com | akun uji lokal yang didaftarkan lewat aplikasi atau Postman |
+| Mahasiswa | mahasiswa.postman@example.com | akun uji lokal: `scripts/seed-student.js`, atau daftar lewat aplikasi/Postman |
 | Admin | sesuai `ADMIN_EMAIL` | sesuai `ADMIN_PASSWORD` |
 | Pemilik | owner@nugasspot.test | sama dengan admin (dibuat oleh `scripts/seed-owner.js`) |
 
@@ -75,7 +88,7 @@ Akun admin dibuat oleh `scripts/seed-admin.js` dari `ADMIN_EMAIL` dan `ADMIN_PAS
 
 - **Validasi GPS**: pengukuran dan laporan harus berada dalam radius tempat (`validation_radius_m`, default 100 m) dengan akurasi GPS maksimal 50 m. Pengukuran di luar radius atau dengan akurasi buruk ditolak (`rejected_distance`, `rejected_accuracy`), sedangkan laporan di luar radius disimpan sebagai `out_of_radius`. Keduanya tidak memengaruhi skor.
 - **Skor Nugas** = 0,35 ketenangan + 0,30 internet + 0,20 stopkontak + 0,15 keramaian. Dibutuhkan minimal 3 pengukuran valid. Data lama berbobot lebih kecil, outlier dibuang dengan metode MAD (minimal 5 sampel), dan bobot dinormalisasi bila ada komponen kosong.
-- **Speed test** mengukur download (5 MB) dan ping ke server publik Cloudflare langsung dari HP, sehingga yang terukur adalah koneksi internet tempat tersebut, bukan jaringan ke laptop pengembang. Token login tidak dikirim ke server itu. Rincian dan keterbatasannya ada di `docs/measurement.md`.
+- **Speed test** (v1.2) mengukur download dengan 4 koneksi paralel selama maksimal 7 detik (1 detik pertama dibuang, batas 80 MB) dan ping ke server publik Cloudflare langsung dari HP, sehingga yang terukur adalah koneksi internet tempat tersebut, bukan jaringan ke laptop pengembang. Token login tidak dikirim ke server itu. Rincian dan keterbatasannya ada di `docs/measurement.md`.
 - **Laporan** stopkontak/keramaian dibatasi satu kali per 30 menit untuk kombinasi pengguna, tempat, dan tipe.
 - **Klaim tempat**: pemilik mengajukan klaim dengan bukti, admin menyetujui atau menolak. Pemilik yang disetujui dapat mengubah deskripsi dan jam operasional tempatnya, serta melihat statistik ringkas.
 - Otorisasi diperiksa di backend (middleware `authenticate` dan `requireRole`), bukan hanya disembunyikan di UI. `authenticate` memuat peran terbaru dari database dan menolak akun nonaktif. Login gagal dibatasi 10 kali per 15 menit per IP.
@@ -112,7 +125,8 @@ Hasil lengkap dan uji perangkat nyata: `docs/test-plan.md`. Catatan uji lapangan
 ## Keterbatasan
 
 - Mikrofon ponsel bukan alat ukur terkalibrasi. Nilai dB adalah **estimasi/indikator relatif** antar lokasi dan perangkat.
-- Speed test memakai sekitar 5 MB kuota per pengukuran, dipengaruhi kondisi jaringan, dan mengukur jalur HP ke server Cloudflare terdekat. Pengukuran memerlukan koneksi internet.
+- Speed test memakai kuota hingga 80 MB per pengukuran, dipengaruhi kondisi jaringan, dan mengukur jalur HP ke server Cloudflare. Angkanya konsisten antar kafe tetapi lebih rendah dari Fast.com/Speedtest (mis. 31,6 vs 71 Mbps di Kedai Moncer), karena server dan jalur berbeda. Pengukuran memerlukan koneksi internet.
+- Email pendaftar tidak diverifikasi (tanpa kode ke email dan tanpa lupa password), dan layar daftar masih menerima peran owner. Keduanya perlu dikerjakan sebelum rilis ke toko aplikasi, bersama hapus akun dari dalam aplikasi dan kebijakan privasi.
 - Pengukuran dan koordinat dikirim oleh klien, sehingga pemalsuan data tidak sepenuhnya bisa dicegah (mitigasi di `docs/nugas-score.md`).
 - CORS pada backend masih terbuka dan komunikasi aplikasi ke backend memakai HTTP selama pengembangan lokal. Untuk produksi, pasang HTTPS dan batasi `origin`.
 - Android: izin internet, mikrofon, dan lokasi sudah dideklarasikan, tetapi pengujian perangkat nyata baru dilakukan di iPhone.

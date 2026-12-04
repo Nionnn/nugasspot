@@ -8,16 +8,16 @@ Pengujian fungsional backend (REST API), hak akses per peran, validasi input dan
 
 | Komponen | Keterangan |
 |---|---|
-| Backend | Node.js + Express, `http://localhost:3000/api/v1` |
-| Database | MySQL lokal |
-| Mobile | Flutter di Chrome (pengembangan) dan iPhone (perangkat nyata) |
+| Backend | Node.js + Express. Lokal: `http://localhost:3000/api/v1`. Online: `https://nugasspot-production.up.railway.app/api/v1` (Railway) |
+| Database | MySQL lokal (pengembangan) dan MySQL di Railway (uji lapangan) |
+| Mobile | Flutter di Chrome (pengembangan) dan iPhone (perangkat nyata; versi 1.2 memakai server online) |
 | Alat | Tes unit (`npm test`), skrip `curl` di `backend/scripts`, koleksi Postman di `docs/postman` |
 
-Akun uji dan cara menjalankan server ada di `README.md`.
+Akun uji dan cara menjalankan server ada di `README.md`. Akun di database lokal dan online berbeda.
 
 ## 3. Pengujian otomatis
 
-Tes unit (`cd backend && npm test`, tanpa database): 15 tes, 15 lolos. Mencakup perhitungan Skor Nugas (7 tes) serta middleware autentikasi dan pembatasan login (8 tes).
+Tes unit (`cd backend && npm test`, tanpa database): 15 tes, 15 lolos (dijalankan lagi setelah perbaikan `trust proxy`, 2 Des 2026). Mencakup perhitungan Skor Nugas (7 tes) serta middleware autentikasi dan pembatasan login (8 tes).
 
 Skrip integrasi berikut membutuhkan server dan database hidup.
 
@@ -108,11 +108,43 @@ Hasil:
 - Skor Nugas muncul setelah 4 pengukuran dan 2 laporan: 4.8 dari 10 (ketenangan 2.4, internet 8.3, stopkontak 5.0, keramaian 3.0). Hitungan manual dengan bobot 35/30/20/15 sama dengan yang tampil.
 - Moderasi: skor tempat berubah setelah satu laporan dihapus oleh admin.
 - Dashboard pemilik, edit info tempat, favorit, dan daftar tempat berfungsi.
-- Temuan: jam buka tempat uji tampil "06:00 - 06:00". Penyebabnya data, bukan kode: parser impor OSM mengosongkan format yang tidak dikenal, jadi nilai itu diisi manual pada tempat uji. Perbaiki lewat layar edit owner atau langsung di database.
+- Temuan: jam buka tempat uji tampil "06:00 - 06:00". Penyebabnya data, bukan kode: parser impor OSM mengosongkan format yang tidak dikenal, jadi nilai itu diisi manual pada tempat uji. Di Kedai Moncer (buka 24 jam) nilai yang sama memang benar, tetapi tampilannya membingungkan. Sejak commit `71946c1`, jam buka yang sama dengan jam tutup tampil "Buka 24 jam".
 
 ## 8. Keterbatasan
 
 - Nilai dB dari mikrofon ponsel adalah estimasi dan indikator relatif, bukan hasil alat terkalibrasi.
 - Speed test dipengaruhi jaringan, server tujuan, dan perangkat, serta memakai kuota data.
-- Pengujian dilakukan pada lingkungan lokal, bukan server produksi.
-- Uji perangkat nyata pada bagian 7 dilakukan sebelum v1.1. Saat itu speed test mengukur jalur HP ke laptop, sehingga angka internet pada hasil tersebut tidak mewakili internet tempat uji. Pengukuran ulang dengan v1.1 dicatat di `docs/field-test.md`.
+- Pengujian bagian 3 sampai 7 dilakukan pada lingkungan lokal. Pengujian di server online (bagian 9) baru mencakup cek kesehatan, pendaftaran, dan pengukuran dari aplikasi; skrip integrasi belum dijalankan ulang terhadap server online.
+- Uji perangkat nyata pada bagian 7 dilakukan sebelum v1.1. Saat itu speed test mengukur jalur HP ke laptop, sehingga angka internet pada hasil tersebut tidak mewakili internet tempat uji. Pengukuran ulang dicatat di `docs/field-test.md`.
+- Speed test v1.2 membaca lebih rendah dari Fast.com dan Speedtest (bagian 9). Angkanya dipakai sebagai pembanding antar kafe, bukan nilai absolut.
+- Verifikasi email belum ada, dan layar daftar masih menerima peran owner (lihat `README.md`).
+
+## 9. Pengujian server online dan uji lapangan (Desember 2026)
+
+Lingkungan: backend dan MySQL di Railway, aplikasi iPhone (v1.2) memakai `API_URL` online. Hasil yang sudah dikonfirmasi:
+
+| Item | Hasil | Tanggal |
+|---|---|---|
+| Deployment Railway setelah perbaikan `trust proxy` (commit `fa4fc12`) | ACTIVE, log bersih (tanpa `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR`) | 2 Des 2026 |
+| `GET /api/v1/health` dari internet | `{"success":true,"message":"NugasSpot API berjalan"}` | 2 Des 2026 |
+| Pendaftaran akun mahasiswa lewat aplikasi ke server online | berhasil | 2-3 Des 2026 |
+| Pengukuran dari aplikasi ke server online, tempat Kedai Moncer | diterima dan menghasilkan skor | 2-3 Des 2026 |
+| Tampilan jam buka 24 jam (commit `71946c1`) | tampil "Buka 24 jam" di HP | 4 Des 2026 |
+| `flutter analyze` setelah speed test v1.2 | tanpa masalah | 4 Des 2026 |
+
+Perbandingan speed test di Kedai Moncer (Wi-Fi tempat, jam berdekatan):
+
+| Waktu | Alat | Download | Catatan |
+|---|---|---|---|
+| 2 Des, 23.49 | Speedtest (Ookla), multi koneksi | 258,85 Mbps | ping 6 ms idle |
+| 2 Des, 23.50 | Fast.com | 190 Mbps | |
+| 2 Des, 23.54 | Aplikasi v1.1 (1 koneksi, 5 MB) | 30,2 Mbps | ping 67 ms, 73,8 dB |
+| 3 Des, 00.13 | Aplikasi v1.2 (4 koneksi paralel) | 31,6 Mbps | ping 68 ms, 71,0 dB |
+| 3 Des, 00.14 | Fast.com | 71 Mbps | |
+
+Temuan: empat koneksi paralel hampir tidak mengubah angka aplikasi (30,2 menjadi 31,6 Mbps), jadi penyebab selisih bukan fase awal TCP. Dugaan, belum dibuktikan: jalur HP ke server Cloudflare lebih lambat dibanding server Fast.com dan Speedtest di Surabaya (ping 67-68 ms dibanding 6 ms). Fast.com sendiri berubah dari 190 ke 71 Mbps dalam satu malam, sehingga pembanding pun hanya perkiraan. Dampak ke skor kecil karena nilai internet mencapai 10 pada 25 Mbps; skor Internet Kedai Moncer 9,3 (3 data) lalu 9,5 (6 pengukuran).
+
+Skor Kedai Moncer di server online: 6,1 dari 10 (3 data pendukung: ketenangan 2,5, internet 9,3, stopkontak 10,0, keramaian 3,0). Kartu skor berikutnya: 6 pengukuran, 1 laporan stopkontak, 1 laporan keramaian, 2 nilai ekstrem diabaikan, internet 9,5, stopkontak 10,0, keramaian 3,0. Skor lama 7,2 berasal dari database lokal dan tidak ikut pindah, jadi tidak sebanding.
+
+Belum diuji pada server online (isi saat dijalankan): alur lengkap moderasi tempat baru oleh admin dan hilangnya titik merah Moderasi, skrip `test-*.sh`, dan skenario hak akses bagian 4.
+
