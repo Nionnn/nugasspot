@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/address_service.dart';
 import '../services/auth_service.dart';
 import '../services/location_service.dart';
 import '../services/place_service.dart';
@@ -14,6 +15,7 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
   final _formKey = GlobalKey<FormState>();
   final _service = PlaceService();
   final _locationService = LocationService();
+  final _addressService = AddressService();
   final _name = TextEditingController();
   final _address = TextEditingController();
   final _desc = TextEditingController();
@@ -24,6 +26,8 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
   bool _busy = false;
 
   bool _locating = false;
+  bool _addressFilled = false; // alamat saat ini berasal dari GPS, bukan ketikan
+  String? _addressNote;
   double? _accuracy; // akurasi GPS (m); null bila koordinat diisi manual
   String? _locationError;
 
@@ -64,8 +68,11 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
         _lat.text = pos.latitude.toStringAsFixed(6);
         _lng.text = pos.longitude.toStringAsFixed(6);
         _accuracy = pos.accuracy;
-        _locating = false;
+        _addressNote = null;
       });
+      await _fillAddress(pos.latitude, pos.longitude);
+      if (!mounted) return;
+      setState(() => _locating = false);
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -79,6 +86,25 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
         _locationError = 'Lokasi tidak dapat diambil. Coba lagi.';
       });
     }
+  }
+
+  /// Mengisi kolom alamat dari koordinat. Alamat yang sudah diketik pengguna
+  /// tidak ditimpa; alamat hasil GPS sebelumnya boleh diperbarui.
+  Future<void> _fillAddress(double lat, double lng) async {
+    final typedByUser = _address.text.trim().isNotEmpty && !_addressFilled;
+    if (typedByUser) return;
+    final addr = await _addressService.fromCoordinates(lat, lng);
+    if (!mounted) return;
+    if (addr == null) {
+      setState(() => _addressNote =
+          'Alamat belum bisa diisi otomatis. Silakan ketik alamat sendiri.');
+      return;
+    }
+    setState(() {
+      _address.text = addr;
+      _addressFilled = true;
+      _addressNote = 'Alamat terisi otomatis, silakan periksa dan perbaiki bila perlu.';
+    });
   }
 
   /// Koordinat wajib ada dan masuk akal, baik dari GPS maupun isian manual.
@@ -293,7 +319,12 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _address,
-              decoration: const InputDecoration(labelText: 'Alamat'),
+              onChanged: (_) => _addressFilled = false,
+              decoration: InputDecoration(
+                labelText: 'Alamat',
+                helperText: _addressNote,
+                helperMaxLines: 2,
+              ),
               validator: (v) {
                 final n = v?.trim().length ?? 0;
                 return n < 5 || n > 255 ? 'Alamat harus 5-255 karakter' : null;
