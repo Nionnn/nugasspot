@@ -124,8 +124,12 @@ class ClaimService {
   }
 
   /// Daftar tempat yang bisa dipilih untuk diklaim (server menolak bila sudah dimiliki).
-  Future<List<Place>> places() async {
-    final body = await _send('GET', '/places?limit=50');
+  Future<List<Place>> places({String query = ''}) async {
+    final q = query.trim();
+    final path = q.isEmpty
+        ? '/places?limit=50'
+        : '/places?limit=50&q=${Uri.encodeQueryComponent(q)}';
+    final body = await _send('GET', path);
     final items = (body['data']['items'] as List).cast<Map<String, dynamic>>();
     return items.map(Place.fromJson).toList();
   }

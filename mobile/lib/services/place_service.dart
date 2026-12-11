@@ -93,6 +93,16 @@ class PlaceService {
     return Place.fromJson(body['data'] as Map<String, dynamic>);
   }
 
+  /// Khusus admin: ubah nama, alamat, deskripsi, koordinat, radius, dan jam buka.
+  Future<Place> update(int id, Map<String, dynamic> payload) async {
+    final body = await _send(
+      'PATCH',
+      Uri.parse('${AppConfig.baseUrl}/places/$id'),
+      payload: payload,
+    );
+    return Place.fromJson(body['data'] as Map<String, dynamic>);
+  }
+
   Future<Map<String, dynamic>> _send(String method, Uri uri,
       {Map<String, dynamic>? payload}) async {
     final token = await _auth.getToken();

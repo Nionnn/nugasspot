@@ -5,6 +5,7 @@ import '../models/place.dart';
 import '../services/auth_service.dart';
 import '../services/place_service.dart';
 import '../widgets/place_views.dart';
+import 'admin_place_edit_screen.dart';
 import 'measure_screen.dart';
 import 'report_screen.dart';
 import '../services/favorite_service.dart';
@@ -225,6 +226,19 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
             onPressed: () => _openReport(p),
             icon: const Icon(Icons.edit_note),
             label: const Text('Laporkan stopkontak / keramaian'),
+          ),
+        ],
+        if (widget.user.role == 'admin') ...[
+          const SizedBox(height: 24),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final changed = await Navigator.of(context).push<bool>(
+                MaterialPageRoute(builder: (_) => AdminPlaceEditScreen(place: p)),
+              );
+              if (changed == true) _load();
+            },
+            icon: const Icon(Icons.edit_location_alt),
+            label: const Text('Edit data tempat'),
           ),
         ],
         if (widget.user.role == 'admin' && p.status == 'pending') ...[

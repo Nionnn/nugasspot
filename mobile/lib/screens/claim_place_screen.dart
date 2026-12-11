@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../models/place.dart';
 import '../services/auth_service.dart';
@@ -17,6 +19,7 @@ class _ClaimPlaceScreenState extends State<ClaimPlaceScreen> {
   String _query = '';
   bool _loading = true;
   String? _error;
+  Timer? _debounce;
 
   @override
   void initState() {
@@ -24,13 +27,19 @@ class _ClaimPlaceScreenState extends State<ClaimPlaceScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool showSpinner = true}) async {
     setState(() {
-      _loading = true;
+      if (showSpinner) _loading = true;
       _error = null;
     });
     try {
-      final items = await _service.places();
+      final items = await _service.places(query: _query);
       if (mounted) setState(() => _places = items);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -81,9 +90,8 @@ class _ClaimPlaceScreenState extends State<ClaimPlaceScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final shown = _places
-        .where((p) => p.name.toLowerCase().contains(_query.toLowerCase()))
-        .toList();
+    // Pencarian dilakukan di server (nama atau alamat), bukan hanya di 50 tempat pertama.
+    final shown = _places;
     return Scaffold(
       appBar: AppBar(title: const Text('Klaim tempat')),
       body: _loading
@@ -105,7 +113,12 @@ class _ClaimPlaceScreenState extends State<ClaimPlaceScreen> {
                         hintText: 'Cari nama tempat',
                         border: OutlineInputBorder(),
                       ),
-                      onChanged: (v) => setState(() => _query = v),
+                      onChanged: (v) {
+                        _query = v;
+                        _debounce?.cancel();
+                        _debounce = Timer(const Duration(milliseconds: 400),
+                            () => _load(showSpinner: false));
+                      },
                     ),
                   ),
                   Expanded(
